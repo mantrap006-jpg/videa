@@ -27,7 +27,9 @@ const VideoSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Unique normalized title for creator submissions; sparse permits older records without titleKey.
-VideoSchema.index({ titleKey: 1 }, { unique: true, sparse: true, name: "unique_normalized_video_title" });
+// A movie's YouTube video ID is its unique source identifier. Titles are not unique:
+ // different films may legitimately share the same title.
+VideoSchema.index({ youtubeId: 1 }, { unique: true, name: "unique_youtube_video_id" });
+VideoSchema.index({ titleKey: 1 }, { name: "video_title_key" });
 
 export default mongoose.models.Video || mongoose.model("Video", VideoSchema);
