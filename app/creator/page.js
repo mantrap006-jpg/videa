@@ -9,13 +9,13 @@ export const dynamic = "force-dynamic";
 
 export default async function CreatorPage() {
   const token = (await cookies()).get("videa_token")?.value;
-  if (!token || !process.env.JWT_SECRET) redirect("/login");
+  if (!token || !process.env.JWT_SECRET) redirect("/auth?mode=login");
 
   let session;
   try {
     session = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    redirect("/login");
+    redirect("/auth?mode=login");
   }
 
   await connectDB();
