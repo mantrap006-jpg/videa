@@ -31,7 +31,7 @@ export default async function VideosPage({ searchParams }) {
     seriesFilter.$or = [{ title: { $regex: safe, $options: "i" } }, { description: { $regex: safe, $options: "i" } }];
   }
   if (genre) { movieFilter.genre = genre; seriesFilter.genre = genre; }
-  const [movies, movieTotal, series, movieGenres, seriesGenres] = await Promise.all([
+  const [movies, movieTotal, series, seriesTotal, movieGenres, seriesGenres] = await Promise.all([
     Video.find(movieFilter).select("title description youtubeId genre language releaseYear channelTitle durationSeconds createdAt").sort({ createdAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
     Video.countDocuments(movieFilter),
     Series.find(seriesFilter).sort({ updatedAt: -1 }).limit(24).lean(),
@@ -44,7 +44,7 @@ export default async function VideosPage({ searchParams }) {
     return { ...item, posterId: episode?.youtubeId || "", episodeCount };
   }));
   const genres = [...new Set([...movieGenres, ...seriesGenres].filter(Boolean))].sort();
-  const total = movieTotal + seriesCards.length;
+  const total = movieTotal + seriesTotal;
   return <main className="movies-page">
     <header className="movies-heading">
       <span className="movies-eyebrow"><Clapperboard size={15}/> RWANDAN CINEMA ON VIDEA</span>
@@ -62,7 +62,7 @@ export default async function VideosPage({ searchParams }) {
     </header>
     <div className="movies-results"><strong>{total.toLocaleString()}</strong> titles {q ? <>matching “{q}”</> : "available"}</div>
     {seriesCards.length > 0 && <>
-      <div className="series-section-heading"><h2><Tv size={19}/> Series</h2><span>{seriesCards.length} catalogues</span></div>
+      <div className="series-section-heading"><h2><Tv size={19}/> Series</h2><span>{seriesTotal} catalogues</span></div>
       <div className="movies-grid">{seriesCards.map(item=><article className="movie-card" key={String(item._id)}>
         <Link href={"/series/"+item._id} className="movie-poster">
           {item.posterId ? <img src={"https://img.youtube.com/vi/"+item.posterId+"/hqdefault.jpg"} alt={"Poster for "+item.title} loading="lazy"/> : <div className="series-poster-placeholder"><Tv size={38}/></div>}
