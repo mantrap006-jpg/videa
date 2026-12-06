@@ -56,14 +56,14 @@ export default async function HomePage() {
         <div className="movies-art-orbit movies-art-orbit-one"/>
         <div className="movies-art-orbit movies-art-orbit-two"/>
         <div className="movies-art-backdrop"><span>RWANDA</span><small>MADE OF STORIES</small></div>
-        {movies[1] ? <div className="movies-art-poster movies-art-poster-left"><img src={"https://img.youtube.com/vi/"+movies[1].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[1].genre || "Rwandan film"}</span></div> : null}
+        {movies[1]?.youtubeId ? <div className="movies-art-poster movies-art-poster-left"><img src={"https://img.youtube.com/vi/"+movies[1].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[1].genre || "Rwandan film"}</span></div> : null}
         <div className="movies-art-feature">
-          {movies[0]?.youtubeId ? <img src={"https://img.youtube.com/vi/"+movies[0].youtubeId+"/maxresdefault.jpg"} onError={undefined} alt="" loading="lazy"/> : <div className="movies-art-feature-fallback"><Clapperboard size={54}/><strong>RWANDA</strong><span>Stories on screen</span></div>}
+          {movies[0]?.youtubeId ? <img src={"https://img.youtube.com/vi/"+movies[0].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/> : <div className="movies-art-feature-fallback"><Clapperboard size={54}/><strong>RWANDA</strong><span>Stories on screen</span></div>}
           <div className="movies-art-feature-shade"/>
           <div className="movies-art-feature-copy"><span><i/> NOW SHOWING ON VIDEA</span><strong>{movies[0]?.title || "Discover Rwandan cinema"}</strong><small>FREE MOVIES · LOCAL STORIES</small></div>
           <div className="movies-art-play"><Play size={20} fill="currentColor"/></div>
         </div>
-        {movies[2] ? <div className="movies-art-poster movies-art-poster-right"><img src={"https://img.youtube.com/vi/"+movies[2].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[2].genre || "Rwandan film"}</span></div> : null}
+        {movies[2]?.youtubeId ? <div className="movies-art-poster movies-art-poster-right"><img src={"https://img.youtube.com/vi/"+movies[2].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[2].genre || "Rwandan film"}</span></div> : null}
         <div className="movies-art-tag"><Film size={15}/> Rwandan Cinema</div>
       </div>
     </section>
