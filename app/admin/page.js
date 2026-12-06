@@ -1,3 +1,5 @@
+import "./admin-movies.css";
+import AdminMovies from "./AdminMovies";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import jwt from "jsonwebtoken";
@@ -45,5 +47,5 @@ export default async function AdminPage() {
     senderName: item.senderName || "", transactionReference: item.transactionReference, status: item.status, adminNote: item.adminNote || "",
     createdAt: item.createdAt?.toISOString() || null, reviewedAt: item.reviewedAt?.toISOString() || null
   }));
-  return <><AdminControlCenter /><div id="admin-finance" className="admin-finance-anchor"><AdminFinance initialPayments={initialPayments} initialWithdrawals={initialWithdrawals} initialDeposits={initialDeposits} /></div></>;
+  return <><AdminControlCenter /><AdminMovies /><div id="admin-finance" className="admin-finance-anchor"><AdminFinance initialPayments={initialPayments} initialWithdrawals={initialWithdrawals} initialDeposits={initialDeposits} /></div></>;
 }
