@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Video from "@/models/Video";
+import Series from "@/models/Series";
 import { connectDB } from "@/lib/mongodb";
 import { getActiveUserFromRequest } from "@/lib/auth";
 
@@ -16,8 +17,9 @@ export async function GET(request, { params }) {
     const movie = await Video.findOne({
       _id: id, active: true,
       $or: [{ status: "published" }, { status: { $exists: false } }]
-    }).select("title description youtubeId channelTitle channelId durationSeconds genre language releaseYear creator").lean();
+    }).select("title description youtubeId channelTitle channelId durationSeconds genre language releaseYear creator contentType series seasonNumber episodeNumber episodeTitle").lean();
     if (!movie) return NextResponse.json({ error: "This movie is not available." }, { status: 404 });
+    const series = movie.series ? await Series.findById(movie.series).select("title status").lean() : null;
     return NextResponse.json({ movie: {
       id: String(movie._id), title: movie.title, description: movie.description || "",
       youtubeId: movie.youtubeId, channelTitle: movie.channelTitle || "",
