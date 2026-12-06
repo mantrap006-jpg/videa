@@ -35,6 +35,7 @@ export default async function VideosPage({ searchParams }) {
     Video.find(movieFilter).select("title description youtubeId genre language releaseYear channelTitle durationSeconds createdAt").sort({ createdAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
     Video.countDocuments(movieFilter),
     Series.find(seriesFilter).sort({ updatedAt: -1 }).limit(24).lean(),
+    Series.countDocuments(seriesFilter),
     Video.distinct("genre", { active: true, contentType: { $ne: "episode" }, status: "published" }),
     Series.distinct("genre", { active: true, status: { $in: ["ongoing", "completed"] } })
   ]);
