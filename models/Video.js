@@ -3,6 +3,11 @@ import mongoose from "mongoose";
 const VideoSchema = new mongoose.Schema(
   {
     creator: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    contentType: { type: String, enum: ["movie", "episode"], default: "movie", index: true },
+    series: { type: mongoose.Schema.Types.ObjectId, ref: "Series", default: null, index: true },
+    seasonNumber: { type: Number, default: null, min: 1 },
+    episodeNumber: { type: Number, default: null, min: 1 },
+    episodeTitle: { type: String, default: "", trim: true },
     status: { type: String, enum: ["pending", "published", "rejected", "removed"], default: "pending", index: true },
     genre: { type: String, default: "Drama", trim: true, index: true },
     releaseYear: { type: Number, min: 1900, max: 2100, default: null },

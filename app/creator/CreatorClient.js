@@ -7,6 +7,16 @@ const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "D
 const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
 
 export default function CreatorClient() {
+  const [uploadType, setUploadType] = useState("movie");
+  const [seriesForm, setSeriesForm] = useState({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
+  const [seriesList, setSeriesList] = useState([]);
+  const [seriesSaving, setSeriesSaving] = useState(false);
+  const [seriesError, setSeriesError] = useState("");
+  const [seriesMessage, setSeriesMessage] = useState("");
+  const [addingEpisodeTo, setAddingEpisodeTo] = useState("");
+  const [episodeForm, setEpisodeForm] = useState({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false });
+  const [episodeLookup, setEpisodeLookup] = useState(false);
+  const [episodeSubmitting, setEpisodeSubmitting] = useState(false);
   const [form, setForm] = useState({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +41,7 @@ export default function CreatorClient() {
       const response = await fetch("/api/creator/videos", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load submissions.");
-      setMovies(Array.isArray(data.videos) ? data.videos : []);
+      setMovies(Array.isArray(data.videos) ? data.videos.filter(video => video.contentType !== "episode") : []);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -80,6 +90,61 @@ export default function CreatorClient() {
   }
 
 
+  async function loadSeries() {
+    try {
+      const response = await fetch("/api/creator/series", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load series.");
+      setSeriesList(Array.isArray(data.series) ? data.series : []);
+    } catch (e) { setSeriesError(e.message); }
+  }
+
+  async function createSeries(event) {
+    event.preventDefault(); setSeriesError(""); setSeriesMessage(""); setSeriesSaving(true);
+    try {
+      const response = await fetch("/api/creator/series", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(seriesForm) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create series.");
+      setSeriesMessage(data.message || "Series catalogue created.");
+      setSeriesForm({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
+      await loadSeries();
+    } catch (e) { setSeriesError(e.message); } finally { setSeriesSaving(false); }
+  }
+
+  async function lookupEpisode() {
+    setSeriesError("");
+    if (!episodeForm.youtubeUrl.trim()) { setSeriesError("Enter a YouTube episode URL first."); return; }
+    setEpisodeLookup(true);
+    try {
+      const response = await fetch("/api/creator/youtube-details", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ youtubeUrl: episodeForm.youtubeUrl.trim() }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not verify episode.");
+      setSeriesMessage("YouTube episode found: " + data.title);
+    } catch (e) { setSeriesError(e.message); } finally { setEpisodeLookup(false); }
+  }
+
+  async function addEpisode(seriesId) {
+    setSeriesError(""); setSeriesMessage(""); setEpisodeSubmitting(true);
+    try {
+      const response = await fetch("/api/creator/series/" + seriesId + "/episodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(episodeForm) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not add episode.");
+      setSeriesMessage(data.message || "Episode added.");
+      setEpisodeForm({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false });
+      setAddingEpisodeTo(""); await loadMovies(); await loadSeries();
+    } catch (e) { setSeriesError(e.message); } finally { setEpisodeSubmitting(false); }
+  }
+
+  async function toggleSeriesComplete(series) {
+    setSeriesError(""); setSeriesMessage("");
+    try {
+      const response = await fetch("/api/creator/series/" + series._id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ completed: series.status !== "completed" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update series.");
+      setSeriesMessage(data.message || "Series updated."); await loadSeries();
+    } catch (e) { setSeriesError(e.message); }
+  }
+
   async function loadPlaylists() {
     try {
       const response = await fetch("/api/creator/playlists", { cache: "no-store" });
@@ -123,7 +188,7 @@ export default function CreatorClient() {
     } catch (e) { setPlaylistError(e.message); }
   }
 
-  useEffect(() => { loadMovies(); loadPlaylists(); }, []);
+  useEffect(() => { loadMovies(); loadPlaylists(); loadSeries(); }, []);
 
   async function lookupMovie() {
     setError(""); setMessage("");
@@ -137,7 +202,7 @@ export default function CreatorClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not retrieve YouTube details.");
       setForm(current => ({ ...current, title: data.title || "", description: data.description || "" }));
-      setMessage("YouTube movie details retrieved. Complete the details and submit for review.");
+      setMessage("YouTube movie details retrieved. Complete the details and publish.");
     } catch (e) { setError(e.message); }
     finally { setLookingUp(false); }
   }
@@ -154,7 +219,7 @@ export default function CreatorClient() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not submit movie.");
-      setMessage(data.message || "Movie submitted for review.");
+      setMessage(data.message || "Movie published successfully.");
       setForm({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
       await loadMovies();
     } catch (e) { setError(e.message); }
@@ -167,20 +232,24 @@ export default function CreatorClient() {
         <div>
           <div className="eyebrow"><Clapperboard size={15} /> VIDEA CREATOR STUDIO</div>
           <h1>Share Rwandan cinema with the world.</h1>
-          <p className="muted">Your Creator account is active. Submit YouTube movies for free and track their review status.</p>
+          <p className="muted">Your Creator account is active. Publish movies or build a series catalogue and add episodes.</p>
         </div>
         <div className="creator-plan card">
           <CheckCircle2 size={22} />
           <span>Creator access</span>
           <strong>Active</strong>
-          <small>No subscription required. Movie submissions are reviewed before publication.</small>
+          <small>No subscription required. Movies and episodes publish automatically.</small>
         </div>
       </div>
 
+      <div className="creator-upload-type card">
+        <label>What are you uploading? <select value={uploadType} onChange={e => setUploadType(e.target.value)}><option value="movie">Movie</option><option value="series">Series</option></select></label>
+        <p>{uploadType === "movie" ? "Publish one complete movie." : "Create a series catalogue first, then add episodes."}</p>
+      </div>
       <div className="creator-grid">
-        <form onSubmit={submitMovie} className="card creator-form">
+        {uploadType === "movie" ? <form onSubmit={submitMovie} className="card creator-form">
           <div className="eyebrow"><Film size={15} /> NEW MOVIE</div>
-          <h2>Submit a YouTube movie</h2>
+          <h2>Publish a YouTube movie</h2>
           <label>YouTube movie URL
             <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
           </label>
@@ -215,11 +284,43 @@ export default function CreatorClient() {
             I own this movie or have permission from the rights holder to submit and promote it on Videa.
           </label>
           <button className="button creator-submit-button" type="submit" disabled={submitting || !form.rightsConfirmed}>
-            <Send size={16}/> {submitting ? "Submitting..." : "Submit movie for review"}
+            <Send size={16}/> {submitting ? "Publishing..." : "Publish movie"}
           </button>
           {message && <p className="success" role="status">{message}</p>}
           {error && <p className="error" role="alert">{error}</p>}
-        </form>
+        </form> : <div className="card creator-form creator-series-create">
+          <div className="eyebrow"><Clapperboard size={15}/> SERIES CATALOGUE</div>
+          <h2>Create a series catalogue</h2>
+          <p className="muted">Add the series title and catalogue details once. You can upload episodes separately afterward.</p>
+          <form onSubmit={createSeries}>
+            <label>Series title<input required minLength={2} maxLength={160} value={seriesForm.title} onChange={e=>setSeriesForm({...seriesForm,title:e.target.value})} placeholder="e.g. Umuryango"/></label>
+            <label>Series description<textarea rows={4} maxLength={5000} value={seriesForm.description} onChange={e=>setSeriesForm({...seriesForm,description:e.target.value})} placeholder="Describe the story and series"/></label>
+            <div className="creator-form-row">
+              <label>Genre<select value={seriesForm.genre} onChange={e=>setSeriesForm({...seriesForm,genre:e.target.value})}>{genres.map(genre=><option key={genre}>{genre}</option>)}</select></label>
+              <label>Release year<input type="number" min="1900" max={new Date().getFullYear()+2} value={seriesForm.releaseYear} onChange={e=>setSeriesForm({...seriesForm,releaseYear:e.target.value})} placeholder="2026"/></label>
+            </div>
+            <label>Original language<select value={seriesForm.language} onChange={e=>setSeriesForm({...seriesForm,language:e.target.value})}><option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Other</option></select></label>
+            <button className="button" type="submit" disabled={seriesSaving || !seriesForm.title.trim()}><Plus size={16}/>{seriesSaving ? "Creating catalogue..." : "Create series catalogue"}</button>
+          </form>
+          <div className="creator-series-list">
+            <h3>My series catalogues</h3>
+            {!seriesList.length ? <p className="muted">No series catalogues yet.</p> : seriesList.map(series=><article className="creator-series-item" key={series._id}>
+              <div><strong>{series.title}</strong><small>{series.genre} · {series.language} · {series.status === "completed" ? "Complete" : "Ongoing"}</small></div>
+              <div className="creator-row-actions">
+                <button type="button" className="button button-secondary" onClick={()=>{setAddingEpisodeTo(addingEpisodeTo===series._id?"":series._id);setEpisodeForm({youtubeUrl:"",seasonNumber:"1",rightsConfirmed:false});}}><Plus size={14}/> Add episode</button>
+                <button type="button" className="button button-secondary" onClick={()=>toggleSeriesComplete(series)}>{series.status === "completed" ? "Reopen series" : "Complete series"}</button>
+              </div>
+              {addingEpisodeTo === series._id && <div className="creator-episode-form">
+                <h4>Add episode to {series.title}</h4>
+                <label>YouTube episode URL<input type="url" required value={episodeForm.youtubeUrl} onChange={e=>setEpisodeForm({...episodeForm,youtubeUrl:e.target.value})} placeholder="https://www.youtube.com/watch?v=..."/></label>
+                <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary" onClick={lookupEpisode} disabled={episodeLookup}>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
+                <label className="creator-rights-confirm"><input type="checkbox" checked={episodeForm.rightsConfirmed} onChange={e=>setEpisodeForm({...episodeForm,rightsConfirmed:e.target.checked})}/> I own this episode or have permission from the rights holder.</label>
+                <div className="creator-row-actions"><button type="button" className="button" onClick={()=>addEpisode(series._id)} disabled={episodeSubmitting || !episodeForm.rightsConfirmed || !episodeForm.youtubeUrl.trim()}>{episodeSubmitting ? "Adding..." : "Publish episode"}</button><button type="button" className="button button-secondary" onClick={()=>setAddingEpisodeTo("")}>Cancel</button></div>
+              </div>}
+            </article>)}
+          </div>
+          {seriesMessage && <p className="success" role="status">{seriesMessage}</p>}{seriesError && <p className="error" role="alert">{seriesError}</p>}
+        </div>}
 
         <div className="card creator-submissions">
           <div className="creator-submissions-heading">
