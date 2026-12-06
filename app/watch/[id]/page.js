@@ -1,5 +1,6 @@
-import "../../movies.css";
 "use client";
+
+import "../../movies.css";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
