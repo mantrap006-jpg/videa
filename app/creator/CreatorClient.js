@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X } from "lucide-react";
 
 const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
 const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
@@ -13,7 +13,7 @@ export default function CreatorClient() {
   const [lookingUp, setLookingUp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [editingId, setEditingId] = useState("");\n  const [editForm, setEditForm] = useState({ genre: "Drama", language: "Kinyarwanda", releaseYear: "", description: "" });\n  const [savingId, setSavingId] = useState("");\n  const [deletingId, setDeletingId] = useState("");
 
   async function loadMovies() {
     setLoading(true);
@@ -26,7 +26,49 @@ export default function CreatorClient() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { loadMovies(); }, []);
+
+  function startEditing(movie) {
+    setError(""); setMessage("");
+    setEditingId(movie._id);
+    setEditForm({
+      genre: movie.genre || "Drama",
+      language: movie.language || "Kinyarwanda",
+      releaseYear: movie.releaseYear || "",
+      description: movie.description || ""
+    });
+  }
+
+  async function saveMovie(movieId) {
+    setError(""); setMessage(""); setSavingId(movieId);
+    try {
+      const response = await fetch(`/api/creator/videos/${movieId}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editForm)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update movie.");
+      setEditingId("");
+      setMessage(data.message || "Movie updated.");
+      await loadMovies();
+    } catch (e) { setError(e.message); }
+    finally { setSavingId(""); }
+  }
+
+  async function removeMovie(movie) {
+    const confirmed = window.confirm(`Remove "${movie.title}" from your movie library?`);
+    if (!confirmed) return;
+    setError(""); setMessage(""); setDeletingId(movie._id);
+    try {
+      const response = await fetch(`/api/creator/videos/${movie._id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove movie.");
+      setMessage(data.message || "Movie removed.");
+      if (editingId === movie._id) setEditingId("");
+      await loadMovies();
+    } catch (e) { setError(e.message); }
+    finally { setDeletingId(""); }
+  }
+\n  useEffect(() => { loadMovies(); }, []);
 
   async function lookupMovie() {
     setError(""); setMessage("");
@@ -132,8 +174,49 @@ export default function CreatorClient() {
           {loading ? <p className="muted">Loading your submissions...</p> : movies.length === 0 ? <p className="muted">You have not submitted any movies yet.</p> : movies.map(movie => (
             <article className="creator-submission-row" key={movie._id}>
               <img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt="" />
-              <div><strong>{movie.title}</strong><small>{movie.genre || "Drama"} · {movie.language || "Kinyarwanda"}</small><small>{statusLabel[movie.status] || "Under review"}</small>{movie.moderationNote && <small>{movie.moderationNote}</small>}</div>
-              <span className={"creator-status creator-status-"+(movie.status || "pending")}>{movie.status === "published" ? <CheckCircle2 size={15}/> : movie.status === "rejected" ? <XCircle size={15}/> : <Clock3 size={15}/>} {statusLabel[movie.status] || "Under review"}</span>
+              <div className="creator-submission-details">
+                <strong>{movie.title}</strong>
+                <small>{movie.genre || "Drama"} · {movie.language || "Kinyarwanda"}{movie.releaseYear ? " · "+movie.releaseYear : ""}</small>
+                <small>{statusLabel[movie.status] || "Under review"}</small>
+                {movie.moderationNote && <small>{movie.moderationNote}</small>}
+                {editingId === movie._id && (
+                  <div className="creator-edit-panel">
+                    <label>Genre
+                      <select value={editForm.genre} onChange={e => setEditForm({ ...editForm, genre: e.target.value })}>{genres.map(genre => <option key={genre}>{genre}</option>)}</select>
+                    </label>
+                    <label>Language
+                      <select value={editForm.language} onChange={e => setEditForm({ ...editForm, language: e.target.value })}>
+                        <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Other</option>
+                      </select>
+                    </label>
+                    <label>Release year
+                      <input type="number" min="1900" max={new Date().getFullYear()+2} value={editForm.releaseYear} onChange={e => setEditForm({ ...editForm, releaseYear: e.target.value })} placeholder="2026"/>
+                    </label>
+                    <label>Description
+                      <textarea rows={3} maxLength={5000} value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })}/>
+                    </label>
+                    <div className="creator-row-actions">
+                      <button type="button" className="button" onClick={() => saveMovie(movie._id)} disabled={savingId === movie._id}>
+                        <Save size={15}/> {savingId === movie._id ? "Saving..." : "Save changes"}
+                      </button>
+                      <button type="button" className="button button-secondary" onClick={() => setEditingId("")}><X size={15}/> Cancel</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="creator-submission-actions">
+                <span className={"creator-status creator-status-"+(movie.status || "pending")}>{movie.status === "published" ? <CheckCircle2 size={15}/> : movie.status === "rejected" ? <XCircle size={15}/> : <Clock3 size={15}/>} {statusLabel[movie.status] || "Under review"}</span>
+                {movie.status !== "removed" && (
+                  <div className="creator-row-actions">
+                    <button type="button" className="button button-secondary" onClick={() => editingId === movie._id ? setEditingId("") : startEditing(movie)} disabled={Boolean(savingId || deletingId)}>
+                      <Pencil size={14}/> Edit
+                    </button>
+                    <button type="button" className="button button-secondary" onClick={() => removeMovie(movie)} disabled={Boolean(savingId || deletingId)}>
+                      <Trash2 size={14}/> {deletingId === movie._id ? "Removing..." : "Remove"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </article>
           ))}
         </div>
