@@ -8,6 +8,7 @@ import { ArrowLeft, Eye, Megaphone, ShieldCheck, Sparkles } from "lucide-react";
 export default function AuthPage() {
   const router = useRouter();
   const [mode, setMode] = useState("login");
+  const [nextPath, setNextPath] = useState("");
   const [role, setRole] = useState("viewer");
   const [message, setMessage] = useState("");
   const [googleReady, setGoogleReady] = useState(false);
@@ -17,6 +18,8 @@ export default function AuthPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setMode(params.get("mode") === "signup" ? "signup" : "login");
+    const requestedNext = params.get("next") || "";
+    setNextPath(requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "");
   }, []);
 
   useEffect(() => {
@@ -26,8 +29,8 @@ export default function AuthPage() {
         const response = await fetch("/api/account", { cache: "no-store" });
         if (!response.ok || cancelled) return;
         const data = await response.json();
-        if (!cancelled && data.user) {
-          router.replace(data.user.role === "admin" ? "/admin" : data.user.role === "creator" ? "/creator" : "/videos");
+        if (!cancelled && data.user && data.user.status !== "suspended") {
+          router.replace(nextPath || (data.user.role === "admin" ? "/admin" : data.user.role === "creator" ? "/creator" : "/videos"));
         }
       } catch {
         // If account status cannot be checked, leave the sign-in form available.
@@ -35,7 +38,7 @@ export default function AuthPage() {
     }
     redirectIfSignedIn();
     return () => { cancelled = true; };
-  }, [router]);
+  }, [router, nextPath]);
 
   const startGoogleAuthorization = () => {
     if (!googleReady || !googleClientId || !window.google?.accounts?.oauth2) {
@@ -66,7 +69,7 @@ export default function AuthPage() {
             return;
           }
           const userRole = data.user?.role || "viewer";
-          router.push(userRole === "admin" ? "/admin" : userRole === "creator" ? "/creator" : "/videos");
+          router.push(nextPath || (userRole === "admin" ? "/admin" : userRole === "creator" ? "/creator" : "/videos"));
           router.refresh();
         } catch {
           setMessage("Could not connect to Videa. Please try again.");
