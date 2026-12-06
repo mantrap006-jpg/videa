@@ -27,7 +27,7 @@ export default function AuthPage() {
         if (!response.ok || cancelled) return;
         const data = await response.json();
         if (!cancelled && data.user) {
-          router.replace(data.user.role === "admin" ? "/admin" : "/points");
+          router.replace(data.user.role === "admin" ? "/admin" : data.user.role === "creator" ? "/creator" : "/videos");
         }
       } catch {
         // If account status cannot be checked, leave the sign-in form available.
