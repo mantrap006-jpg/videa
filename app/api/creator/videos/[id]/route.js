@@ -52,16 +52,13 @@ export async function PATCH(request, { params }) {
     movie.language = language;
     movie.description = description;
     movie.releaseYear = releaseYear;
-    // Any creator change to a published/rejected listing must be reviewed again.
-    if (movie.status !== "pending") {
-      movie.status = "pending";
-      movie.active = false;
-      movie.moderationNote = "";
-      movie.moderatedBy = null;
-      movie.moderatedAt = null;
-    }
+    movie.status = "published";
+    movie.active = true;
+    movie.moderationNote = "";
+    movie.moderatedBy = null;
+    movie.moderatedAt = null;
     await movie.save();
-    return NextResponse.json({ message: "Movie updated and submitted for review.", movie });
+    return NextResponse.json({ message: "Movie updated and published.", movie });
   } catch (error) {
     console.error("Creator movie update failed:", error);
     return NextResponse.json({ error: "Could not update this movie." }, { status: 500 });
