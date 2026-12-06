@@ -60,3 +60,16 @@
 6. Remove earning, wallet and subscription experiences without deleting unrelated analytics or admin security.
 7. Rebuild admin moderation and platform analytics.
 8. Test build, auth, role access, YouTube search, submissions, embeds, and production configuration before deployment.
+
+
+## Movie identity index migration
+
+Movie titles are not unique: different films may share a title. The application now identifies duplicate submissions by YouTube video ID and keeps a normal, non-unique title lookup index.
+
+Before deploying this schema change against an existing MongoDB database, run the one-time migration from a trusted environment with the intended `MONGODB_URI`:
+
+```bash
+node scripts/migrate-video-indexes.mjs
+```
+
+The migration checks for duplicate non-empty YouTube IDs before changing indexes. If duplicates are found, it stops and lists the IDs that need manual review. It then removes the obsolete `unique_normalized_video_title` index, creates a non-unique `titleKey` index, and creates a unique partial index for non-empty `youtubeId` values. It does not delete or modify movie documents.
