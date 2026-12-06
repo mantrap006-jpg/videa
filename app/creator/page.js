@@ -19,9 +19,9 @@ export default async function CreatorPage() {
   }
 
   await connectDB();
-  const user = await User.findById(session.sub).select("role").lean();
+  const user = await User.findById(session.sub).select("role status").lean();
 
-  if (!user || !["creator", "admin"].includes(user.role)) {
+  if (!user || user.status === "suspended" || !["creator", "admin"].includes(user.role)) {
     redirect("/videos");
   }
 
