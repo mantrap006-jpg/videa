@@ -13,7 +13,11 @@ export default function CreatorClient() {
   const [lookingUp, setLookingUp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");\n  const [editingId, setEditingId] = useState("");\n  const [editForm, setEditForm] = useState({ genre: "Drama", language: "Kinyarwanda", releaseYear: "", description: "" });\n  const [savingId, setSavingId] = useState("");\n  const [deletingId, setDeletingId] = useState("");
+  const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editForm, setEditForm] = useState({ genre: "Drama", language: "Kinyarwanda", releaseYear: "", description: "" });
+  const [savingId, setSavingId] = useState("");
+  const [deletingId, setDeletingId] = useState("");
 
   async function loadMovies() {
     setLoading(true);
