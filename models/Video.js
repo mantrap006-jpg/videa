@@ -3,6 +3,15 @@ import mongoose from "mongoose";
 const VideoSchema = new mongoose.Schema(
   {
     creator: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    status: { type: String, enum: ["pending", "published", "rejected", "removed"], default: "pending", index: true },
+    genre: { type: String, default: "Drama", trim: true, index: true },
+    releaseYear: { type: Number, min: 1900, max: 2100, default: null },
+    language: { type: String, default: "Kinyarwanda", trim: true },
+    rightsConfirmed: { type: Boolean, default: false },
+    moderationNote: { type: String, default: "" },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    moderatedAt: { type: Date, default: null },
+    views: { type: Number, default: 0, min: 0 },
     title: { type: String, required: true, trim: true },
     titleKey: { type: String, trim: true },
     youtubeUrl: { type: String, required: true, trim: true },
