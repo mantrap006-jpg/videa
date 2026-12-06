@@ -19,8 +19,8 @@ export default async function AdminPage() {
   if (!session?.sub) redirect("/admin/login");
 
   await connectDB();
-  const admin = await User.findById(session.sub).select("role").lean();
-  if (!admin || admin.role !== "admin") redirect("/admin/login");
+  const admin = await User.findById(session.sub).select("role status").lean();
+  if (!admin || admin.status === "suspended" || admin.role !== "admin") redirect("/auth?mode=login");
 
   const [users, creators, published, pending] = await Promise.all([
     User.countDocuments({}),
