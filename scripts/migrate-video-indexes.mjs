@@ -7,7 +7,7 @@ await mongoose.connect(uri, { bufferCommands: false });
 try {
   const collection = mongoose.connection.collection("videos");
   const duplicateIds = await collection.aggregate([
-    { $match: { youtubeId: { $type: "string", $ne: "" } } },
+    { $match: { youtubeId: { $type: "string", $gt: "" } } },
     { $group: { _id: "$youtubeId", count: { $sum: 1 }, ids: { $push: "$_id" } } },
     { $match: { count: { $gt: 1 } } },
     { $limit: 10 }
@@ -33,7 +33,7 @@ try {
   );
   await collection.createIndex(
     { youtubeId: 1 },
-    { name: "unique_youtube_video_id", unique: true }
+    { name: "unique_youtube_video_id", unique: true, partialFilterExpression: { youtubeId: { $type: "string", $gt: "" } } }
   );
   console.log("Movie indexes updated: titles may repeat; YouTube video IDs remain unique.");
 } finally {
