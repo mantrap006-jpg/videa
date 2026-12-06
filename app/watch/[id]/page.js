@@ -1,3 +1,4 @@
+import "../../movies.css";
 "use client";
 
 import { useEffect, useState } from "react";
