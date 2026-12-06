@@ -91,12 +91,12 @@ export async function POST(request) {
       language,
       releaseYear,
       rightsConfirmed: true,
-      status: "pending",
-      active: false
+      status: "published",
+      active: true
     });
 
     return NextResponse.json({
-      message: "Movie submitted successfully. It will appear in the public catalogue after content review.",
+      message: "Movie published successfully. It is now available in the public catalogue.",
       video
     }, { status: 201 });
   } catch (error) {
