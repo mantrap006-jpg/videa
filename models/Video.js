@@ -29,7 +29,10 @@ const VideoSchema = new mongoose.Schema(
 
 // A movie's YouTube video ID is its unique source identifier. Titles are not unique:
  // different films may legitimately share the same title.
-VideoSchema.index({ youtubeId: 1 }, { unique: true, name: "unique_youtube_video_id" });
+VideoSchema.index(
+  { youtubeId: 1 },
+  { unique: true, name: "unique_youtube_video_id", partialFilterExpression: { youtubeId: { $type: "string", $gt: "" } } }
+);
 VideoSchema.index({ titleKey: 1 }, { name: "video_title_key" });
 
 export default mongoose.models.Video || mongoose.model("Video", VideoSchema);
