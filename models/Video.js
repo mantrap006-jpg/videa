@@ -3,6 +3,15 @@ import mongoose from "mongoose";
 const VideoSchema = new mongoose.Schema(
   {
     creator: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    status: { type: String, enum: ["pending", "published", "rejected", "removed"], default: "pending", index: true },
+    genre: { type: String, default: "Drama", trim: true, index: true },
+    releaseYear: { type: Number, min: 1900, max: 2100, default: null },
+    language: { type: String, default: "Kinyarwanda", trim: true },
+    rightsConfirmed: { type: Boolean, default: false },
+    moderationNote: { type: String, default: "" },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    moderatedAt: { type: Date, default: null },
+    views: { type: Number, default: 0, min: 0 },
     title: { type: String, required: true, trim: true },
     titleKey: { type: String, trim: true },
     youtubeUrl: { type: String, required: true, trim: true },
@@ -13,15 +22,17 @@ const VideoSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     durationSeconds: { type: Number, default: 0, min: 0 },
     durationVerifiedAt: { type: Date, default: null },
-    pointsPerMinute: { type: Number, default: 1, min: 0 },
-    rewardPoints: { type: Number, default: 0, min: 0 },
-    minimumWatchPercent: { type: Number, default: 80, min: 1, max: 100 },
     active: { type: Boolean, default: true }
   },
   { timestamps: true }
 );
 
-// Unique normalized title for creator submissions; sparse permits older records without titleKey.
-VideoSchema.index({ titleKey: 1 }, { unique: true, sparse: true, name: "unique_normalized_video_title" });
+// A movie's YouTube video ID is its unique source identifier. Titles are not unique:
+ // different films may legitimately share the same title.
+VideoSchema.index(
+  { youtubeId: 1 },
+  { unique: true, name: "unique_youtube_video_id", partialFilterExpression: { youtubeId: { $type: "string", $gt: "" } } }
+);
+VideoSchema.index({ titleKey: 1 }, { name: "video_title_key" });
 
 export default mongoose.models.Video || mongoose.model("Video", VideoSchema);

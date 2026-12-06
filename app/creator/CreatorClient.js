@@ -1,221 +1,141 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Coins, Megaphone, Play, Sparkles, UploadCloud, CheckCircle2, LockKeyhole } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
 
-export default function CreatorClient({ subscriptionActive = false, subscriptionPlan = "free", subscriptionExpiresAt = null }) {
-  const [form, setForm] = useState({
-    title: "",
-    youtubeUrl: "",
-    description: "",
-    minimumWatchPercent: 80
-  });
+const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
+const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
+
+export default function CreatorClient() {
+  const [form, setForm] = useState({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
+  const [movies, setMovies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
-  const [metadataStatus, setMetadataStatus] = useState("");
-  const [loadingMetadata, setLoadingMetadata] = useState(false);
-  const messageRef = useRef(null);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (message.includes("successfully")) messageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [message]);
-
-  async function fetchYouTubeDetails() {
-    const url = form.youtubeUrl.trim();
-    if (!url) return;
-    setLoadingMetadata(true);
-    setMetadataStatus("");
+  async function loadMovies() {
+    setLoading(true);
     try {
-      const res = await fetch("/api/creator/youtube-details", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ youtubeUrl: url }),
-        signal: AbortSignal.timeout(15000)
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not retrieve YouTube details.");
-      setForm(current => ({
-        ...current,
-        title: data.title || "",
-        description: data.description ?? ""
-      }));
-      setMetadataStatus("Title and description loaded from YouTube.");
-    } catch (error) {
-      setMetadataStatus(error.name === "TimeoutError" || error.name === "AbortError"
-        ? "YouTube is taking too long to respond. Please try again."
-        : (error.message || "Could not retrieve YouTube details. Check the link and try again."));
-    } finally {
-      setLoadingMetadata(false);
-    }
+      const response = await fetch("/api/creator/videos", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load submissions.");
+      setMovies(Array.isArray(data.videos) ? data.videos : []);
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
   }
 
-  async function add(e) {
-    e.preventDefault();
-    setMessage("");
-    if (!subscriptionActive) {
-      setMessage("An active Creator subscription is required. Please activate your subscription first.");
-      return;
-    }
-    if (!form.title.trim()) {
-      setMessage("Enter a valid YouTube URL so Videa can retrieve the title and description.");
-      return;
-    }
+  useEffect(() => { loadMovies(); }, []);
 
+  async function lookupMovie() {
+    setError(""); setMessage("");
+    if (!form.youtubeUrl.trim()) { setError("Enter a YouTube movie URL first."); return; }
+    setLookingUp(true);
     try {
-      const res = await fetch("/api/creator/videos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-        signal: AbortSignal.timeout(20000)
+      const response = await fetch("/api/creator/youtube-details", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ youtubeUrl: form.youtubeUrl.trim() })
       });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not retrieve YouTube details.");
+      setForm(current => ({ ...current, title: data.title || "", description: data.description || "" }));
+      setMessage("YouTube movie details retrieved. Complete the details and submit for review.");
+    } catch (e) { setError(e.message); }
+    finally { setLookingUp(false); }
+  }
 
-      const data = await res.json().catch(() => ({}));
-      setMessage(
-        res.ok
-          ? "Video submitted successfully. Videa verified the video details and duration."
-          : (data.error || "Could not submit video.")
-      );
-    } catch (error) {
-      setMessage(error.name === "TimeoutError" || error.name === "AbortError"
-        ? "The request took too long. Check your connection and try again."
-        : "Network error. Please try again.");
-    }
+  async function submitMovie(event) {
+    event.preventDefault(); setError(""); setMessage("");
+    if (!form.title.trim()) { setError("Retrieve the movie details from YouTube first."); return; }
+    if (!form.rightsConfirmed) { setError("Confirm that you have permission to submit this movie."); return; }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/creator/videos", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not submit movie.");
+      setMessage(data.message || "Movie submitted for review.");
+      setForm({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
+      await loadMovies();
+    } catch (e) { setError(e.message); }
+    finally { setSubmitting(false); }
   }
 
   return (
     <section className="creator-page">
       <div className="creator-hero">
         <div>
-          <div className="eyebrow"><Megaphone size={15} /> CREATOR</div>
-          <h2>Put your videos in front of engaged viewers.</h2>
-          <p className="muted">
-            Creators can submit YouTube content and grow their reach with an active subscription.
-          </p>
+          <div className="eyebrow"><Clapperboard size={15} /> VIDEA CREATOR STUDIO</div>
+          <h1>Share Rwandan cinema with the world.</h1>
+          <p className="muted">Your Creator account is active. Submit YouTube movies for free and track their review status.</p>
         </div>
-
-        <div className="creator-plan">
-          {subscriptionActive ? <CheckCircle2 size={20} /> : <LockKeyhole size={20} />}
-          <span>{subscriptionPlan === "free" ? "Free Creator Trial" : "Creator subscription"}</span>
-          <strong>{subscriptionActive ? (subscriptionPlan === "free" ? "Free trial active" : "Active") : "Required"}</strong>
-          <small>
-            {subscriptionActive
-              ? subscriptionExpiresAt
-                ? `Active until ${new Date(subscriptionExpiresAt).toLocaleDateString()}`
-                : (subscriptionPlan === "free" ? "Your free Creator trial is active." : "Your creator subscription is active.")
-              : "Activate your subscription to submit videos."}
-          </small>
-          <a className="button" href="/subscription">
-            {subscriptionActive ? "Manage subscription" : "View subscription"}
-          </a>
+        <div className="creator-plan card">
+          <CheckCircle2 size={22} />
+          <span>Creator access</span>
+          <strong>Active</strong>
+          <small>No subscription required. Movie submissions are reviewed before publication.</small>
         </div>
       </div>
 
       <div className="creator-grid">
-        <form onSubmit={add} className="card creator-form">
-          <div className="eyebrow"><UploadCloud size={15} /> SUBMIT VIDEO</div>
-          <h3>Promote a video</h3>
-
-          {!subscriptionActive && (
-            <div className="error" role="status">
-              An active Creator subscription is required before you can submit a video.
-              <a href="/subscription"> View subscription</a>
-            </div>
-          )}
-
-          <label>
-            Title (from YouTube)
-            <input
-              required
-              value={form.title}
-              readOnly
-              disabled
-              placeholder="Automatically retrieved from YouTube"
-            />
+        <form onSubmit={submitMovie} className="card creator-form">
+          <div className="eyebrow"><Film size={15} /> NEW MOVIE</div>
+          <h2>Submit a YouTube movie</h2>
+          <label>YouTube movie URL
+            <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
           </label>
-
-          <label>
-            YouTube URL
-            <input
-              required
-              value={form.youtubeUrl}
-              placeholder="https://www.youtube.com/watch?v=..."
-              onChange={e => {
-                setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" });
-                setMetadataStatus("");
-              }}
-              onBlur={fetchYouTubeDetails}
-            />
-            <p className="muted duration-status">
-              {loadingMetadata ? "Retrieving title and description from YouTube…" : "Paste a YouTube link. The title and description are retrieved automatically and cannot be edited."}
-            </p>
-            {metadataStatus && <p className={metadataStatus.startsWith("Title and description loaded") ? "success" : "error"}>{metadataStatus}</p>}
-          </label>
-
-          <p className="muted duration-status">
-            Video duration and reward points are verified and calculated automatically by Videa.
-          </p>
-
-          <label>
-            Description (from YouTube)
-            <textarea
-              value={form.description}
-              readOnly
-              disabled
-              placeholder="Automatically retrieved from YouTube"
-              rows={4}
-            />
-          </label>
-
-          <label>
-            Minimum watch percentage
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={form.minimumWatchPercent}
-              onChange={e =>
-                setForm({
-                  ...form,
-                  minimumWatchPercent: Number(e.target.value)
-                })
-              }
-            />
-          </label>
-
-          <button className="button" type="submit" disabled={!subscriptionActive || loadingMetadata}>
-            <Play size={17} /> {subscriptionActive ? "Submit video" : "Subscription required"}
+          <button className="button" type="button" onClick={lookupMovie} disabled={lookingUp}>
+            <Search size={16}/> {lookingUp ? "Retrieving details..." : "Retrieve movie details"}
           </button>
-
-          {message && (
-            <p ref={messageRef} className={message.includes("successfully") ? "success" : "error"} role="status" tabIndex={-1}>
-              {message}
-            </p>
-          )}
+          {form.title && <div className="creator-movie-preview">
+            <strong>{form.title}</strong>
+            <p>{form.description}</p>
+          </div>}
+          <label>Movie title
+            <input required readOnly value={form.title} placeholder="Retrieved from YouTube" />
+          </label>
+          <label>Description
+            <textarea rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} maxLength={5000}/>
+          </label>
+          <div className="creator-form-row">
+            <label>Genre
+              <select value={form.genre} onChange={e => setForm({ ...form, genre: e.target.value })}>{genres.map(genre => <option key={genre}>{genre}</option>)}</select>
+            </label>
+            <label>Release year
+              <input type="number" min="1900" max={new Date().getFullYear()+2} value={form.releaseYear} onChange={e => setForm({ ...form, releaseYear: e.target.value })} placeholder="2026"/>
+            </label>
+          </div>
+          <label>Original language
+            <select value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}>
+              <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Other</option>
+            </select>
+          </label>
+          <label className="creator-rights-confirm">
+            <input type="checkbox" checked={form.rightsConfirmed} onChange={e => setForm({ ...form, rightsConfirmed: e.target.checked })}/>
+            I own this movie or have permission from the rights holder to submit and promote it on Videa.
+          </label>
+          <button className="button creator-submit-button" type="submit" disabled={submitting || !form.rightsConfirmed}>
+            <Send size={16}/> {submitting ? "Submitting..." : "Submit movie for review"}
+          </button>
+          {message && <p className="success" role="status">{message}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
         </form>
 
-        <div className="creator-benefits">
-          <div className="card">
-            <Coins size={20} />
-            <h3>Automatic rewards</h3>
-            <p className="muted">
-              Videa calculates viewer rewards using the verified YouTube video duration and platform reward rate.
-            </p>
+        <div className="card creator-submissions">
+          <div className="creator-submissions-heading">
+            <div><div className="eyebrow">YOUR LIBRARY</div><h2>My movie submissions</h2></div>
+            <button type="button" className="button button-secondary" onClick={loadMovies} disabled={loading}><RefreshCw size={15}/> Refresh</button>
           </div>
-
-          <div className="card">
-            <Megaphone size={20} />
-            <h3>Promote your content</h3>
-            <p className="muted">
-              Give viewers a clear reason to discover your videos through the Videa library.
-            </p>
-          </div>
-
-          <div className="card">
-            <Sparkles size={20} />
-            <h3>Subscription access</h3>
-            <p className="muted">
-              Video submissions are available only while your Creator subscription is active.
-            </p>
-          </div>
+          {loading ? <p className="muted">Loading your submissions...</p> : movies.length === 0 ? <p className="muted">You have not submitted any movies yet.</p> : movies.map(movie => (
+            <article className="creator-submission-row" key={movie._id}>
+              <img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt="" />
+              <div><strong>{movie.title}</strong><small>{movie.genre || "Drama"} · {movie.language || "Kinyarwanda"}</small><small>{statusLabel[movie.status] || "Under review"}</small>{movie.moderationNote && <small>{movie.moderationNote}</small>}</div>
+              <span className={"creator-status creator-status-"+(movie.status || "pending")}>{movie.status === "published" ? <CheckCircle2 size={15}/> : movie.status === "rejected" ? <XCircle size={15}/> : <Clock3 size={15}/>} {statusLabel[movie.status] || "Under review"}</span>
+            </article>
+          ))}
         </div>
       </div>
     </section>

@@ -6,12 +6,10 @@ import { connectDB } from "@/lib/mongodb";
 import { signToken, COOKIE_NAME } from "@/lib/auth";
 
 const allowedRoles = ["viewer", "creator"];
-const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
-const YOUTUBE_TOKEN_COOKIE = "videa_youtube_access";
 
 export async function POST(request) {
   try {
-    const { accessToken, role = "viewer" } = await request.json();
+    const { accessToken, role = "viewer", mode = "login" } = await request.json();
     const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) return NextResponse.json({ error: "Google sign-in is not configured on the server." }, { status: 503 });
     if (typeof accessToken !== "string" || !accessToken || accessToken.length > 5000) return NextResponse.json({ error: "Google authorization is missing. Please try again." }, { status: 400 });
@@ -25,8 +23,8 @@ export async function POST(request) {
     if (audience !== clientId) return NextResponse.json({ error: "Google authorization was not issued to Videa." }, { status: 401 });
 
     const scopes = String(tokenInfo.scope || "").split(/\s+/);
-    if (!scopes.includes(YOUTUBE_SCOPE) || !scopes.includes("openid") || !scopes.includes("email")) {
-      return NextResponse.json({ error: "Videa needs your consent for basic Google identity and YouTube read-only access." }, { status: 403 });
+    if (!scopes.includes("openid") || !scopes.includes("email")) {
+      return NextResponse.json({ error: "Videa needs basic Google identity permission to sign you in." }, { status: 403 });
     }
 
     const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
@@ -41,6 +39,8 @@ export async function POST(request) {
     if (user?.status === "suspended") return NextResponse.json({ error: "This account is suspended. Please contact Videa support." }, { status: 403 });
     if (user?.googleId && user.googleId !== profile.sub) return NextResponse.json({ error: "This email is already linked to a different Google account." }, { status: 409 });
 
+    if (!user && mode !== "signup") return NextResponse.json({ error: "No Videa account was found. Please create an account first." }, { status: 404 });
+
     if (!user) {
       const selectedRole = allowedRoles.includes(role) ? role : "viewer";
       const newUserData = {
@@ -49,17 +49,6 @@ export async function POST(request) {
         googleId: profile.sub,
         role: selectedRole
       };
-      // New Creator accounts receive one free 7-day trial. Existing accounts are
-      // not re-granted a trial when they sign in again.
-      if (selectedRole === "creator") {
-        const trialExpiresAt = new Date();
-        trialExpiresAt.setDate(trialExpiresAt.getDate() + 7);
-        newUserData.subscription = {
-          plan: "free",
-          status: "active",
-          expiresAt: trialExpiresAt
-        };
-      }
       user = await User.create(newUserData);
     } else if (!user.googleId) {
       user.googleId = profile.sub;
@@ -67,11 +56,9 @@ export async function POST(request) {
       await user.save();
     }
 
-    const expiresIn = Math.min(Math.max(Number(tokenInfo.expires_in) || 3600, 60), 3600);
-    const response = NextResponse.json({ user: { name: user.name, email: user.email, role: user.role }, youtubePermissionGranted: true });
+    const response = NextResponse.json({ user: { name: user.name, email: user.email, role: user.role } });
     const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" };
     response.cookies.set(COOKIE_NAME, signToken(user), { ...cookieOptions, maxAge: 2592000 });
-    response.cookies.set(YOUTUBE_TOKEN_COOKIE, accessToken, { ...cookieOptions, maxAge: expiresIn });
     return response;
   } catch (error) {
     console.error("Google authentication failed:", error?.message || error);

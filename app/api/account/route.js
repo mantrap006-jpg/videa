@@ -16,9 +16,7 @@ export async function GET() {
   if (!session?.sub) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();
-  const user = await User.findById(session.sub)
-    .select("name email role points status subscription createdAt")
-    .lean();
+  const user = await User.findById(session.sub).select("name email role status createdAt").lean();
   if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
   return NextResponse.json({
@@ -26,9 +24,7 @@ export async function GET() {
       name: user.name,
       email: user.email,
       role: user.role,
-      points: user.points,
       status: user.status,
-      subscription: user.subscription,
       createdAt: user.createdAt
     }
   });

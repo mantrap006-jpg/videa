@@ -1,35 +1,25 @@
 import "./home-mobile-first.css";
+import "./movies.css";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import User from "@/models/User";
 import Video from "@/models/Video";
-import HeroImageCarousel from "./HeroImageCarousel";
-import HomeStreamingDiscovery from "@/components/HomeStreamingDiscovery";
 import { connectDB } from "@/lib/mongodb";
-import { ArrowRight, Play, Sparkles, ShieldCheck, Coins, Clapperboard, CircleCheck, Zap, Users } from "lucide-react";
+import { ArrowRight, Clapperboard, Play, Search, ShieldCheck, Users, Film } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Watch YouTube Videos & Earn Points",
-  description: "Discover YouTube videos on Videa, watch eligible content, and earn Videa points through verified viewing activity. Explore gaming, music, entertainment, education, and more.",
-  keywords: ["watch YouTube videos and earn", "watch videos and earn points", "watch to earn", "YouTube video discovery", "earn points watching videos", "video rewards", "Videa", "online entertainment"],
+  title: "Videa — Watch Rwandan Movies for Free",
+  description: "Discover Rwandan movies, Kinyarwanda films and stories from local creators. Join Videa for free and watch movies on YouTube.",
+  keywords: ["Rwandan movies", "Rwanda films", "Kinyarwanda movies", "Rwandan cinema", "free movies Rwanda", "Videa"],
   alternates: { canonical: "/" },
-  openGraph: {
-    title: "Videa | Watch YouTube Videos & Earn Points",
-    description: "Discover YouTube videos, watch eligible content, and earn Videa points through verified viewing activity.",
-    url: "https://videapro.site/",
-    siteName: "Videa",
-    type: "website"
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Videa | Watch YouTube Videos & Earn Points",
-    description: "Watch eligible YouTube videos, discover creators, and earn Videa points through verified viewing activity."
-  }
+  openGraph: { title: "Videa — Watch Rwandan Movies for Free", description: "Discover Rwandan cinema and watch movies for free with a Videa account.", url: "https://videapro.site/", siteName: "Videa", type: "website" },
+  twitter: { card: "summary_large_image", title: "Videa — Rwandan Movies", description: "Discover Rwandan movies and Kinyarwanda cinema on Videa." }
 };
 
-export default async function MobileHomePage() {
+export default async function HomePage() {
   try {
     const token = (await cookies()).get("videa_token")?.value;
     if (token && process.env.JWT_SECRET) {
@@ -37,77 +27,56 @@ export default async function MobileHomePage() {
       if (session?.sub) {
         await connectDB();
         const user = await User.findById(session.sub).select("role").lean();
-        if (user) redirect(user.role === "admin" ? "/admin" : "/points");
+        if (user?.role === "admin") redirect("/admin");
+        if (user?.role === "creator") redirect("/creator");
+        if (user) redirect("/videos");
       }
     }
   } catch (error) {
     if (error?.digest?.startsWith("NEXT_REDIRECT")) throw error;
   }
-  let videos = [];
+  let movies = [];
   try {
     await connectDB();
-    videos = await Video.find({ active: true })
-      .select("title description youtubeId rewardPoints minimumWatchPercent createdAt")
-      .sort({ createdAt: -1 })
-      .limit(6)
-      .lean();
+    movies = await Video.find({ active: true, $or: [{ status: "published" }, { status: { $exists: false } }] })
+      .select("title description youtubeId genre releaseYear language")
+      .sort({ createdAt: -1 }).limit(8).lean();
   } catch {}
-
-  return (
-    <div className="vf-home">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
-        { "@context": "https://schema.org", "@type": "Organization", name: "Videa", url: "https://videapro.site/", logo: "https://videapro.site/favicon.png" },
-        { "@context": "https://schema.org", "@type": "WebSite", name: "Videa", url: "https://videapro.site/", description: "Discover YouTube videos, watch eligible content, and earn Videa points through verified viewing activity." },
-        { "@context": "https://schema.org", "@type": "WebPage", name: "Videa | Watch YouTube Videos & Earn Points", url: "https://videapro.site/", description: "Watch eligible YouTube videos, explore creators, and collect Videa points through verified viewing activity." }
-      ]) }} />
-      <main className="vf-home-shell">
-        <section className="vf-home-hero" aria-labelledby="vf-home-title">
-          <div className="vf-home-copy">
-            <span className="vf-home-tag"><Sparkles size={14}/> VIDEO DISCOVERY · WATCH · EARN</span>
-            <h1 id="vf-home-title" className="vf-home-title">Your next favorite video.<span>Your watch, your points.</span></h1>
-            <p className="vf-home-lead">Discover videos from creators around the world. Watch eligible YouTube content, complete the required checks, and collect Videa points as you explore.</p>
-            <div className="vf-home-actions">
-              <a href="/signup" className="vf-home-btn vf-home-btn-primary">Start watching <ArrowRight size={17}/></a>
-              <a href="/videos" className="vf-home-btn vf-home-btn-secondary"><Play size={16}/> Explore videos</a>
-            </div>
-            <div className="vf-home-footnote"><ShieldCheck size={15}/> Watching is verified. Points are earned only for eligible viewing activity, subject to platform rules and limits.</div>
-          </div>
-          <div className="vf-home-visual" aria-label="Videa creator and entertainment highlights">
-            <HeroImageCarousel/>
-            <span className="vf-home-visual-label"><i/> WATCH · DISCOVER · COLLECT</span>
-          </div>
-        </section>
-
-        <section className="vf-home-proof" aria-label="Videa platform benefits">
-          <div className="vf-home-proof-item"><span className="vf-home-proof-icon"><Clapperboard size={18}/></span><div><strong>Creator videos</strong><small>Explore new channels</small></div></div>
-          <div className="vf-home-proof-item"><span className="vf-home-proof-icon"><CircleCheck size={18}/></span><div><strong>Verified watching</strong><small>Complete watch targets</small></div></div>
-          <div className="vf-home-proof-item"><span className="vf-home-proof-icon"><Coins size={18}/></span><div><strong>Collect points</strong><small>Track rewards in Videa</small></div></div>
-        </section>
-
-        <HomeStreamingDiscovery approvedVideos={videos}/>
-
-        <section className="vf-home-section" aria-labelledby="vf-steps-title">
-          <span className="vf-home-section-kicker">HOW VIDEA WORKS</span>
-          <h2 id="vf-steps-title" className="vf-home-section-title">Three simple steps.</h2>
-          <p className="vf-home-section-desc">A clear flow from discovering a video to tracking eligible rewards.</p>
-          <div className="vf-home-steps">
-            <article className="vf-home-step"><span className="vf-home-step-number">STEP 01</span><span className="vf-home-step-icon"><Users size={19}/></span><h3>Create your account</h3><p>Join free and keep your viewing activity and points in one place.</p></article>
-            <article className="vf-home-step"><span className="vf-home-step-number">STEP 02</span><span className="vf-home-step-icon"><Play size={19}/></span><h3>Watch eligible videos</h3><p>Pick a video, follow its watch target, and complete the required checks.</p></article>
-            <article className="vf-home-step"><span className="vf-home-step-number">STEP 03</span><span className="vf-home-step-icon"><Zap size={19}/></span><h3>Earn & track points</h3><p>Complete eligible viewing to earn points and follow your balance.</p></article>
-          </div>
-        </section>
-
-        <section className="vf-home-cta">
-          <span className="vf-home-section-kicker">START EXPLORING</span>
-          <h2>Find something worth watching.</h2>
-          <p>Discover new creators, explore videos, and make your viewing time count with Videa.</p>
-          <a href="/signup" className="vf-home-btn vf-home-btn-primary">Join Videa for free <ArrowRight size={17}/></a>
-          <small className="vf-home-cta-note">Points depend on eligible activity, verification, daily limits, and Videa rules. Rewards are not guaranteed for every view.</small>
-        </section>
-      </main>
-      <footer className="vf-home-footer">© 2026 Videa. Watch responsibly. Earn transparently.
-        <div className="vf-home-footer-links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div>
-      </footer>
-    </div>
-  );
+  return <main className="movies-home">
+    <section className="movies-home-hero">
+      <div className="movies-home-copy">
+        <span className="movies-eyebrow"><Clapperboard size={15}/> RWANDAN STORIES. ONE HOME.</span>
+        <h1>Discover the stories of <span>Rwanda.</span></h1>
+        <p>Explore Rwandan movies, Kinyarwanda films and stories from local creators. Join Videa and enjoy movies for free.</p>
+        <div className="movies-home-actions"><Link className="movies-primary-cta" href="/videos"><Play size={17} fill="currentColor"/> Explore movies</Link><Link className="movies-secondary-cta" href="/auth?mode=signup">Join Videa <ArrowRight size={16}/></Link></div>
+        <div className="movies-home-trust"><ShieldCheck size={15}/> Free viewing for registered members · YouTube-powered playback</div>
+      </div>
+      <div className="movies-home-art" aria-label="Videa Rwandan cinema showcase">
+        <div className="movies-art-glow"/>
+        <div className="movies-art-orbit movies-art-orbit-one"/>
+        <div className="movies-art-orbit movies-art-orbit-two"/>
+        <div className="movies-art-backdrop"><span>RWANDA</span><small>MADE OF STORIES</small></div>
+        {movies[1]?.youtubeId ? <div className="movies-art-poster movies-art-poster-left"><img src={"https://img.youtube.com/vi/"+movies[1].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[1].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-feature">
+          {movies[0]?.youtubeId ? <img src={"https://img.youtube.com/vi/"+movies[0].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/> : <div className="movies-art-feature-fallback"><Clapperboard size={54}/><strong>RWANDA</strong><span>Stories on screen</span></div>}
+          <div className="movies-art-feature-shade"/>
+          <div className="movies-art-feature-copy"><span><i/> NOW SHOWING ON VIDEA</span><strong>{movies[0]?.title || "Discover Rwandan cinema"}</strong><small>FREE MOVIES · LOCAL STORIES</small></div>
+          <div className="movies-art-play"><Play size={20} fill="currentColor"/></div>
+        </div>
+        {movies[2]?.youtubeId ? <div className="movies-art-poster movies-art-poster-right"><img src={"https://img.youtube.com/vi/"+movies[2].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[2].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-tag"><Film size={15}/> Rwandan Cinema</div>
+      </div>
+    </section>
+    <section className="movies-home-benefits">
+      <div><Play size={19}/><span><strong>Watch for free</strong><small>No viewer subscription required</small></span></div>
+      <div><Users size={19}/><span><strong>Local creators</strong><small>Discover stories from Rwanda</small></span></div>
+      <div><Search size={19}/><span><strong>Easy discovery</strong><small>Find movies by title and genre</small></span></div>
+    </section>
+    <section className="movies-home-library">
+      <div className="movies-home-section-heading"><div><span className="movies-eyebrow">THE VIDEA COLLECTION</span><h2>Recently added movies</h2><p>Discover the latest movies published on Videa.</p></div><Link href="/videos">Browse all <ArrowRight size={15}/></Link></div>
+      {movies.length ? <div className="movies-grid">{movies.map(movie=><article className="movie-card" key={String(movie._id)}><Link href={"/watch/"+movie._id} className="movie-poster"><img src={"https://img.youtube.com/vi/"+movie.youtubeId+"/hqdefault.jpg"} alt={"Poster for "+movie.title} loading="lazy"/><span className="movie-play"><Play size={20} fill="currentColor"/></span><span className="movie-free">FREE</span></Link><div className="movie-card-info"><span>{movie.genre || "Rwandan film"}{movie.releaseYear ? " · "+movie.releaseYear : ""}</span><h2><Link href={"/watch/"+movie._id}>{movie.title}</Link></h2><p>{movie.description || "Watch this movie on Videa."}</p><small>{movie.language || "Kinyarwanda"}</small></div></article>)}</div> : <div className="movies-empty"><Film size={32}/><h2>Rwandan movies are coming</h2><p>Creators can submit YouTube movies. Published titles will appear here after review.</p></div>}
+    </section>
+    <section className="movies-home-creator"><div><span className="movies-eyebrow">FOR RWANDAN FILMMAKERS</span><h2>Have a movie to share?</h2><p>Join Videa as a creator and submit an authorized YouTube movie for review. Creator accounts are free.</p></div><Link href="/auth?mode=signup">Become a creator <ArrowRight size={16}/></Link></section>
+    <footer className="movies-home-footer">© 2026 Videa · Rwandan cinema for everyone <span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Contact</Link></span></footer>
+  </main>;
 }

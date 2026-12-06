@@ -8,6 +8,7 @@ import { ArrowLeft, Eye, Megaphone, ShieldCheck, Sparkles } from "lucide-react";
 export default function AuthPage() {
   const router = useRouter();
   const [mode, setMode] = useState("login");
+  const [nextPath, setNextPath] = useState("");
   const [role, setRole] = useState("viewer");
   const [message, setMessage] = useState("");
   const [googleReady, setGoogleReady] = useState(false);
@@ -17,6 +18,8 @@ export default function AuthPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setMode(params.get("mode") === "signup" ? "signup" : "login");
+    const requestedNext = params.get("next") || "";
+    setNextPath(requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "");
   }, []);
 
   useEffect(() => {
@@ -26,8 +29,8 @@ export default function AuthPage() {
         const response = await fetch("/api/account", { cache: "no-store" });
         if (!response.ok || cancelled) return;
         const data = await response.json();
-        if (!cancelled && data.user) {
-          router.replace(data.user.role === "admin" ? "/admin" : "/points");
+        if (!cancelled && data.user && data.user.status !== "suspended") {
+          router.replace(nextPath || (data.user.role === "admin" ? "/admin" : data.user.role === "creator" ? "/creator" : "/videos"));
         }
       } catch {
         // If account status cannot be checked, leave the sign-in form available.
@@ -35,7 +38,7 @@ export default function AuthPage() {
     }
     redirectIfSignedIn();
     return () => { cancelled = true; };
-  }, [router]);
+  }, [router, nextPath]);
 
   const startGoogleAuthorization = () => {
     if (!googleReady || !googleClientId || !window.google?.accounts?.oauth2) {
@@ -46,7 +49,7 @@ export default function AuthPage() {
     setGoogleLoading(true);
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: googleClientId,
-      scope: "openid email profile https://www.googleapis.com/auth/youtube.readonly",
+      scope: "openid email profile",
       include_granted_scopes: true,
       callback: async (tokenResponse) => {
         if (tokenResponse?.error || !tokenResponse?.access_token) {
@@ -57,7 +60,7 @@ export default function AuthPage() {
         try {
           const res = await fetch("/api/auth/google", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accessToken: tokenResponse.access_token, role })
+            body: JSON.stringify({ accessToken: tokenResponse.access_token, role, mode })
           });
           const data = await res.json();
           if (!res.ok) {
@@ -66,7 +69,7 @@ export default function AuthPage() {
             return;
           }
           const userRole = data.user?.role || "viewer";
-          router.push(userRole === "admin" ? "/admin" : "/points");
+          router.push(nextPath || (userRole === "admin" ? "/admin" : userRole === "creator" ? "/creator" : "/videos"));
           router.refresh();
         } catch {
           setMessage("Could not connect to Videa. Please try again.");
@@ -93,12 +96,12 @@ export default function AuthPage() {
           <div className="eyebrow"><Sparkles size={15} /> WELCOME TO VIDEA</div>
           <h2>{mode === "signup" ? "Your Videa journey starts here." : "Welcome back to Videa."}</h2>
           <p>{mode === "signup"
-            ? "Create your account securely with Google and grant YouTube access for automatic subscription checks."
-            : "Continue securely with Google. With your permission, Videa can check YouTube channel subscriptions automatically."}</p>
+            ? "Create a free account with Google and choose whether you want to watch movies or publish movie listings."
+            : "Continue securely with Google to discover and watch free movies."}</p>
           <div className="auth-benefits">
-            <div><Eye size={18} /> Watch videos and earn points</div>
-            <div><Megaphone size={18} /> Promote your content</div>
-            <div><ShieldCheck size={18} /> Google sign-in + YouTube subscription check</div>
+            <div><Eye size={18} /> Watch Rwandan movies for free</div>
+            <div><Megaphone size={18} /> Submit YouTube movies as a creator</div>
+            <div><ShieldCheck size={18} /> Secure Google sign-in</div>
           </div>
         </div>
         <div className="auth-card card">
@@ -108,13 +111,13 @@ export default function AuthPage() {
           </div>
           <div className="auth-heading">
             <h3>{mode === "signup" ? "Create your account" : "Log in to Videa"}</h3>
-            <p>Continue with Google and approve the requested YouTube read-only permission for automatic subscription checks.</p>
+            <p>Continue with Google. Watching movies is free for registered viewers.</p>
           </div>
           {mode === "signup" && <label className="auth-account-type">
             Account type
             <select value={role} onChange={event => setRole(event.target.value)}>
-              <option value="viewer">Viewer — watch &amp; earn</option>
-              <option value="creator">Creator — upload &amp; promote videos</option>
+              <option value="viewer">Viewer — watch movies for free</option>
+              <option value="creator">Creator — submit YouTube movies</option>
             </select>
           </label>}
           {googleClientId ? <>

@@ -9,33 +9,21 @@ export const dynamic = "force-dynamic";
 
 export default async function CreatorPage() {
   const token = (await cookies()).get("videa_token")?.value;
-  if (!token || !process.env.JWT_SECRET) redirect("/login");
+  if (!token || !process.env.JWT_SECRET) redirect("/auth?mode=login");
 
   let session;
   try {
     session = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    redirect("/login");
+    redirect("/auth?mode=login");
   }
 
   await connectDB();
-  const user = await User.findById(session.sub).select("role subscription").lean();
+  const user = await User.findById(session.sub).select("role status").lean();
 
-  if (!user || !["creator", "admin"].includes(user.role)) {
-    redirect("/dashboard");
+  if (!user || user.status === "suspended" || !["creator", "admin"].includes(user.role)) {
+    redirect("/videos");
   }
 
-  const now = new Date();
-  const subscriptionActive =
-    user.role === "admin" ||
-    (user.subscription?.status === "active" &&
-      (!user.subscription?.expiresAt || new Date(user.subscription.expiresAt) > now));
-
-  return (
-    <CreatorClient
-      subscriptionActive={subscriptionActive}
-      subscriptionPlan={user.subscription?.plan || "free"}
-      subscriptionExpiresAt={user.subscription?.expiresAt?.toISOString?.() || null}
-    />
-  );
+  return <CreatorClient />;
 }
