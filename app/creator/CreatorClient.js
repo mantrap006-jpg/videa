@@ -72,7 +72,8 @@ export default function CreatorClient() {
     } catch (e) { setError(e.message); }
     finally { setDeletingId(""); }
   }
-\n  useEffect(() => { loadMovies(); }, []);
+
+  useEffect(() => { loadMovies(); }, []);
 
   async function lookupMovie() {
     setError(""); setMessage("");
