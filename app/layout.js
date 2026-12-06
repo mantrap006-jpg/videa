@@ -18,7 +18,7 @@ export const metadata = {
   keywords: ["Videa", "Rwandan movies", "Rwanda films", "Kinyarwanda movies", "Rwandan cinema", "free movies Rwanda", "Rwandan filmmakers"],
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "https://videapro.site/", siteName: "Videa", title: "Videa | Rwandan Movies & Kinyarwanda Cinema", description: siteDescription, locale: "en_US" },
-  twitter: { card: "summary_large_image", title: "Videa | Video Streaming, Discovery & Entertainment", description: siteDescription },
+  twitter: { card: "summary_large_image", title: "Videa | Rwandan Movies & Kinyarwanda Cinema", description: siteDescription },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Videa" },
@@ -37,8 +37,8 @@ async function getNavigationUser() {
     const session = jwt.verify(token, process.env.JWT_SECRET);
     if (!session?.sub) return null;
     await connectDB();
-    const user = await User.findById(session.sub).select("name role points subscription").lean();
-    return user ? { name: user.name, role: user.role, points: user.points || 0, subscription: user.subscription } : null;
+    const user = await User.findById(session.sub).select("name role").lean();
+    return user ? { name: user.name, role: user.role } : null;
   } catch { return null; }
 }
 
