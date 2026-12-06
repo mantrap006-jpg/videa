@@ -51,7 +51,21 @@ export default async function HomePage() {
         <div className="movies-home-actions"><Link className="movies-primary-cta" href="/videos"><Play size={17} fill="currentColor"/> Explore movies</Link><Link className="movies-secondary-cta" href="/auth?mode=signup">Join Videa <ArrowRight size={16}/></Link></div>
         <div className="movies-home-trust"><ShieldCheck size={15}/> Free viewing for registered members · YouTube-powered playback</div>
       </div>
-      <div className="movies-home-art"><div className="movies-art-glow"/><div className="movies-art-card"><Clapperboard size={46}/><strong>RWANDA</strong><span>Stories on screen</span></div><div className="movies-art-tag"><Film size={15}/> Rwandan Cinema</div></div>
+      <div className="movies-home-art" aria-label="Videa Rwandan cinema showcase">
+        <div className="movies-art-glow"/>
+        <div className="movies-art-orbit movies-art-orbit-one"/>
+        <div className="movies-art-orbit movies-art-orbit-two"/>
+        <div className="movies-art-backdrop"><span>RWANDA</span><small>MADE OF STORIES</small></div>
+        {movies[1] ? <div className="movies-art-poster movies-art-poster-left"><img src={"https://img.youtube.com/vi/"+movies[1].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[1].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-feature">
+          {movies[0]?.youtubeId ? <img src={"https://img.youtube.com/vi/"+movies[0].youtubeId+"/maxresdefault.jpg"} onError={undefined} alt="" loading="lazy"/> : <div className="movies-art-feature-fallback"><Clapperboard size={54}/><strong>RWANDA</strong><span>Stories on screen</span></div>}
+          <div className="movies-art-feature-shade"/>
+          <div className="movies-art-feature-copy"><span><i/> NOW SHOWING ON VIDEA</span><strong>{movies[0]?.title || "Discover Rwandan cinema"}</strong><small>FREE MOVIES · LOCAL STORIES</small></div>
+          <div className="movies-art-play"><Play size={20} fill="currentColor"/></div>
+        </div>
+        {movies[2] ? <div className="movies-art-poster movies-art-poster-right"><img src={"https://img.youtube.com/vi/"+movies[2].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[2].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-tag"><Film size={15}/> Rwandan Cinema</div>
+      </div>
     </section>
     <section className="movies-home-benefits">
       <div><Play size={19}/><span><strong>Watch for free</strong><small>No viewer subscription required</small></span></div>
