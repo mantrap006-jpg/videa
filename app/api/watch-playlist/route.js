@@ -7,7 +7,7 @@ export async function GET(request) {
   try {
     await connectDB();
     const current = request.nextUrl.searchParams.get("current") || "";
-    const filter = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
+    const filter = { active: true, contentType: { $ne: "episode" }, $or: [{ status: "published" }, { status: { $exists: false } }] };
     let movies = await Video.find(filter).select("_id title youtubeId channelTitle durationSeconds genre releaseYear").sort({ createdAt: -1 }).limit(20).lean();
     if (current && !movies.some(movie => String(movie._id) === current)) {
       const currentMovie = await Video.findOne({ _id: current, ...filter }).select("_id title youtubeId channelTitle durationSeconds genre releaseYear").lean();
