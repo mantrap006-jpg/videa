@@ -92,9 +92,7 @@ export async function POST(request) {
       releaseYear,
       rightsConfirmed: true,
       status: "pending",
-      active: false,
-      pointsPerMinute: 0,
-      rewardPoints: 0
+      active: false
     });
 
     return NextResponse.json({
