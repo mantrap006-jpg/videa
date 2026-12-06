@@ -25,7 +25,12 @@ export async function GET(request, { params }) {
       youtubeId: movie.youtubeId, channelTitle: movie.channelTitle || "",
       channelId: movie.channelId || "", durationSeconds: movie.durationSeconds || 0,
       genre: movie.genre || "Rwandan film", language: movie.language || "Kinyarwanda",
-      releaseYear: movie.releaseYear || null
+      releaseYear: movie.releaseYear || null,
+      contentType: movie.contentType || "movie",
+      seasonNumber: movie.seasonNumber || null,
+      episodeNumber: movie.episodeNumber || null,
+      episodeTitle: movie.episodeTitle || "",
+      series: series ? { id: String(movie.series), title: series.title, status: series.status } : null
     } });
   } catch (error) {
     console.error("Movie details error:", error);
