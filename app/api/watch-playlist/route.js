@@ -2,23 +2,25 @@ import { NextResponse } from "next/server";
 import Video from "@/models/Video";
 import { connectDB } from "@/lib/mongodb";
 export const dynamic = "force-dynamic";
-function formatDuration(seconds) {
-  const total = Math.max(0, Math.floor(Number(seconds) || 0));
-  return total >= 3600 ? `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}` : `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
+
 export async function GET(request) {
   try {
     await connectDB();
     const current = request.nextUrl.searchParams.get("current") || "";
-    let videos = await Video.find({ active: true }).select("_id title youtubeId channelTitle durationSeconds createdAt").sort({ createdAt: -1 }).limit(12).lean();
-    if (current && !videos.some(video => String(video._id) === current)) {
-      const currentVideo = await Video.findOne({ _id: current, active: true }).select("_id title youtubeId channelTitle durationSeconds createdAt").lean();
-      if (currentVideo) videos = [currentVideo, ...videos.slice(0, 11)];
+    const filter = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
+    let movies = await Video.find(filter).select("_id title youtubeId channelTitle durationSeconds genre releaseYear").sort({ createdAt: -1 }).limit(20).lean();
+    if (current && !movies.some(movie => String(movie._id) === current)) {
+      const currentMovie = await Video.findOne({ _id: current, ...filter }).select("_id title youtubeId channelTitle durationSeconds genre releaseYear").lean();
+      if (currentMovie) movies = [currentMovie, ...movies.slice(0, 19)];
     }
-    const items = videos.map(video => ({ _id: String(video._id), title: video.title || "Untitled video", channelTitle: video.channelTitle || "", thumbnail: `https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`, duration: formatDuration(video.durationSeconds) }));
-    return NextResponse.json({ items });
+    return NextResponse.json({ items: movies.map(movie => ({
+      _id: String(movie._id), title: movie.title || "Untitled movie",
+      channelTitle: movie.channelTitle || "", genre: movie.genre || "Rwandan film",
+      releaseYear: movie.releaseYear || null,
+      thumbnail: "https://img.youtube.com/vi/"+movie.youtubeId+"/hqdefault.jpg"
+    })) });
   } catch (error) {
-    console.error("Watch playlist fetch failed", error);
-    return NextResponse.json({ error: "Playlist unavailable." }, { status: 500 });
+    console.error("Movie recommendations failed:", error);
+    return NextResponse.json({ error: "Movie recommendations unavailable." }, { status: 500 });
   }
 }
