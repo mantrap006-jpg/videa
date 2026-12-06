@@ -26,11 +26,11 @@ export default function Navigation({ children, user }) {
         </a>
       ) : (
         <div className="nav-auth-actions" aria-label="Account actions">
-          <a href="/login" className="nav-auth-icon nav-auth-login" aria-label="Sign In" title="Sign In">
+          <a href="/auth?mode=login" className="nav-auth-icon nav-auth-login" aria-label="Sign In" title="Sign In">
             <UserRound size={18} strokeWidth={2} aria-hidden="true" />
             <span>Sign In</span>
           </a>
-          <a href="/signup" className="nav-auth-icon nav-auth-signup" aria-label="Join Now" title="Join Now">
+          <a href="/auth?mode=signup" className="nav-auth-icon nav-auth-signup" aria-label="Join Now" title="Join Now">
             <UserPlus size={18} aria-hidden="true" />
             <span>Join Now</span>
           </a>
