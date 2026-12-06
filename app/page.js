@@ -1,6 +1,7 @@
 import "./home-mobile-first.css";
 import "./movies.css";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import User from "@/models/User";
