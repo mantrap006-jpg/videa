@@ -25,7 +25,7 @@ export default async function AdminPage() {
   const [users, creators, published, pending] = await Promise.all([
     User.countDocuments({}),
     User.countDocuments({ role: "creator" }),
-    Video.countDocuments({ active: true, status: "published" }),
+    Video.countDocuments({ active: true, $or: [{ status: "published" }, { status: { $exists: false } }] }),
     Video.countDocuments({ status: "pending" })
   ]);
 
