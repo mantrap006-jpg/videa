@@ -1,3 +1,4 @@
+import "../movies.css";
 import Video from "@/models/Video";
 import { connectDB } from "@/lib/mongodb";
 import Link from "next/link";
