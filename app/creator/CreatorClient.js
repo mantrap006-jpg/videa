@@ -8,6 +8,7 @@ const statusLabel = { pending: "Under review", published: "Published", rejected:
 
 export default function CreatorClient() {
   const [uploadType, setUploadType] = useState("movie");
+  const [movieStep, setMovieStep] = useState(1);
   const [seriesForm, setSeriesForm] = useState({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
   const [seriesList, setSeriesList] = useState([]);
   const [seriesSaving, setSeriesSaving] = useState(false);
@@ -202,6 +203,7 @@ export default function CreatorClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not retrieve YouTube details.");
       setForm(current => ({ ...current, title: data.title || "", description: data.description || "" }));
+      setMovieStep(2);
       setMessage("YouTube movie details retrieved. Complete the details and publish.");
     } catch (e) { setError(e.message); }
     finally { setLookingUp(false); }
@@ -221,6 +223,7 @@ export default function CreatorClient() {
       if (!response.ok) throw new Error(data.error || "Could not submit movie.");
       setMessage(data.message || "Movie published successfully.");
       setForm({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
+      setMovieStep(1);
       await loadMovies();
     } catch (e) { setError(e.message); }
     finally { setSubmitting(false); }
@@ -250,12 +253,20 @@ export default function CreatorClient() {
         {uploadType === "movie" ? <form onSubmit={submitMovie} className="card creator-form">
           <div className="eyebrow"><Film size={15} /> NEW MOVIE</div>
           <h2>Publish a YouTube movie</h2>
-          <label>YouTube movie URL
-            <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
-          </label>
-          <button className="button" type="button" onClick={lookupMovie} disabled={lookingUp}>
-            <Search size={16}/> {lookingUp ? "Retrieving details..." : "Retrieve movie details"}
-          </button>
+          <div className="creator-wizard-progress" aria-label="Movie publishing steps">
+            <span className={movieStep === 1 ? "active" : "complete"}><b>1</b> Video link</span>
+            <i />
+            <span className={movieStep === 2 ? "active" : ""}><b>2</b> Movie details</span>
+          </div>
+          {movieStep === 1 && <>
+            <label>YouTube movie URL
+              <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
+            </label>
+            <button className="button" type="button" onClick={lookupMovie} disabled={lookingUp || !form.youtubeUrl.trim()}>
+              <Search size={16}/> {lookingUp ? "Retrieving details..." : "Verify video and continue"}
+            </button>
+          </>}
+          {movieStep === 2 && <>
           {form.title && <div className="creator-movie-preview">
             <strong>{form.title}</strong>
             <p>{form.description}</p>
@@ -286,6 +297,8 @@ export default function CreatorClient() {
           <button className="button creator-submit-button" type="submit" disabled={submitting || !form.rightsConfirmed}>
             <Send size={16}/> {submitting ? "Publishing..." : "Publish movie"}
           </button>
+          <button type="button" className="button button-secondary creator-step-back" onClick={() => setMovieStep(1)}>Back to video link</button>
+          </>}
           {message && <p className="success" role="status">{message}</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </form> : <div className="card creator-form creator-series-create">
