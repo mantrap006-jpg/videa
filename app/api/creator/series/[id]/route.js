@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Series from "@/models/Series";
 import Video from "@/models/Video";
+import Playlist from "@/models/Playlist";
 import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { getActiveUserFromRequest } from "@/lib/auth";
@@ -48,6 +49,7 @@ export async function DELETE(request, { params }) {
     if (!series) return NextResponse.json({ error: "Series not found." }, { status: 404 });
     series.status = "removed"; series.active = false; await series.save();
     await Video.updateMany({ series: series._id }, { $set: { active: false, status: "removed" } });
+    await Playlist.deleteOne({ series: series._id });
     return NextResponse.json({ message: "Series and its episodes removed." });
   } catch (error) {
     console.error("Series removal failed:", error);
