@@ -287,7 +287,7 @@ export default function CreatorClient() {
           </div>
           <label>Original language
             <select value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}>
-              <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Other</option>
+              <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Others</option>
             </select>
           </label>
           <label className="creator-rights-confirm">
@@ -316,17 +316,21 @@ export default function CreatorClient() {
             <button className="button" type="submit" disabled={seriesSaving || !seriesForm.title.trim()}><Plus size={16}/>{seriesSaving ? "Creating catalogue..." : "Create series catalogue"}</button>
           </form>
           <div className="creator-series-list">
-            <h3>My series catalogues</h3>
+            <div className="creator-series-heading"><div><div className="eyebrow"><ListPlus size={14}/> YOUR SHOWS</div><h3>My series catalogues</h3></div><span className="creator-series-count">{seriesList.length} {seriesList.length === 1 ? "series" : "series"}</span></div>
             {!seriesList.length ? <p className="muted">No series catalogues yet.</p> : seriesList.map(series=><article className="creator-series-item" key={series._id}>
-              <div><strong>{series.title}</strong><small>{series.genre} · {series.language} · {series.status === "completed" ? "Complete" : "Ongoing"}</small></div>
+              <div className="creator-series-main">
+                <div className="creator-series-icon"><Clapperboard size={20}/></div>
+                <div className="creator-series-copy"><strong>{series.title}</strong><small>{series.genre} <span>·</span> {series.language}</small></div>
+                <span className={"creator-series-status " + (series.status === "completed" ? "is-complete" : "is-ongoing")}>{series.status === "completed" ? "Completed" : "Ongoing"}</span>
+              </div>
               <div className="creator-row-actions">
                 <button type="button" className="button button-secondary" onClick={()=>{setAddingEpisodeTo(addingEpisodeTo===series._id?"":series._id);setEpisodeForm({youtubeUrl:"",seasonNumber:"1",rightsConfirmed:false});}}><Plus size={14}/> Add episode</button>
                 <button type="button" className="button button-secondary" onClick={()=>toggleSeriesComplete(series)}>{series.status === "completed" ? "Reopen series" : "Complete series"}</button>
               </div>
               {addingEpisodeTo === series._id && <div className="creator-episode-form">
-                <h4>Add episode to {series.title}</h4>
+                <div className="creator-episode-heading"><div className="creator-episode-icon"><Film size={18}/></div><div><span className="eyebrow">NEW EPISODE</span><h4>Add episode to {series.title}</h4><p>Verify the YouTube video, then publish it to this series.</p></div></div>
                 <label>YouTube episode URL<input type="url" required value={episodeForm.youtubeUrl} onChange={e=>setEpisodeForm({...episodeForm,youtubeUrl:e.target.value})} placeholder="https://www.youtube.com/watch?v=..."/></label>
-                <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary" onClick={lookupEpisode} disabled={episodeLookup}>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
+                <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary creator-check-episode" onClick={lookupEpisode} disabled={episodeLookup || !episodeForm.youtubeUrl.trim()}><Search size={14}/>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
                 <label className="creator-rights-confirm"><input type="checkbox" checked={episodeForm.rightsConfirmed} onChange={e=>setEpisodeForm({...episodeForm,rightsConfirmed:e.target.checked})}/> I own this episode or have permission from the rights holder.</label>
                 <div className="creator-row-actions"><button type="button" className="button" onClick={()=>addEpisode(series._id)} disabled={episodeSubmitting || !episodeForm.rightsConfirmed || !episodeForm.youtubeUrl.trim()}>{episodeSubmitting ? "Adding..." : "Publish episode"}</button><button type="button" className="button button-secondary" onClick={()=>setAddingEpisodeTo("")}>Cancel</button></div>
               </div>}
