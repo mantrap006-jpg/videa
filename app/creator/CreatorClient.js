@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus } from "lucide-react";
+import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus, Play, Check, RotateCcw } from "lucide-react";
 
 const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
 const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
@@ -143,6 +143,19 @@ export default function CreatorClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update series.");
       setSeriesMessage(data.message || "Series updated."); await loadSeries();
+    } catch (e) { setSeriesError(e.message); }
+  }
+
+  async function removeSeries(series) {
+    if (!window.confirm('Remove "' + series.title + '" and all its episodes from Videa?')) return;
+    setSeriesError(""); setSeriesMessage("");
+    try {
+      const response = await fetch("/api/creator/series/" + series._id, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove series.");
+      setSeriesMessage(data.message || "Series removed.");
+      if (addingEpisodeTo === series._id) setAddingEpisodeTo("");
+      await loadMovies(); await loadSeries(); await loadPlaylists();
     } catch (e) { setSeriesError(e.message); }
   }
 
@@ -355,10 +368,25 @@ export default function CreatorClient() {
                   <small>{episodes.length} {episodes.length === 1 ? "episode" : "episodes"} · Automatic series playlist</small>
                   {episodes.map(episode => <div className="creator-episode-submission" key={episode._id}>
                     <span>S{String(episode.seasonNumber || 1).padStart(2,"0")} · EP{String(episode.episodeNumber || 1).padStart(2,"0")}</span>
-                    <strong>{episode.title}</strong><small>{statusLabel[episode.status] || "Published"}</small>
+                    <strong>{episode.title}</strong>
+                    <small>{statusLabel[episode.status] || "Published"}</small>
+                    {episode.youtubeId && <a className="creator-episode-watch" href={"https://www.youtube.com/watch?v=" + episode.youtubeId} target="_blank" rel="noreferrer" aria-label={"Watch " + episode.title}><Play size={12}/> Watch</a>}
                   </div>)}
                 </div>
-                <div className="creator-submission-actions"><span className="creator-status creator-status-published"><CheckCircle2 size={14}/> Series catalogue</span></div>
+                <div className="creator-submission-actions creator-library-series-actions">
+                  <span className="creator-status creator-status-published"><CheckCircle2 size={14}/> Series catalogue</span>
+                  <div className="creator-row-actions">
+                    <button type="button" className="button button-secondary" onClick={() => { setUploadType("series"); setAddingEpisodeTo(series._id); setEpisodeForm({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      <Plus size={14}/> Add episode
+                    </button>
+                    <button type="button" className="button button-secondary" onClick={() => toggleSeriesComplete(series)}>
+                      {series.status === "completed" ? <><RotateCcw size={14}/> Reopen</> : <><Check size={14}/> Complete</>}
+                    </button>
+                    <button type="button" className="button button-danger" onClick={() => removeSeries(series)}>
+                      <Trash2 size={14}/> Remove
+                    </button>
+                  </div>
+                </div>
               </article>;
             })}
             {movies.filter(movie => movie.contentType !== "episode").map(movie => (
