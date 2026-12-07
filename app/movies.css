@@ -337,3 +337,14 @@
  .creator-page .creator-episode-form .creator-row-actions{grid-template-columns:1fr}
  .creator-page .creator-series-item>.creator-row-actions{display:grid;grid-template-columns:1fr}
 }
+
+/* Series are represented in the creator submissions library and linked to auto playlists */
+.creator-page .creator-series-submission{align-items:flex-start}
+.creator-page .creator-series-submission-art{display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;border:1px solid rgba(155,132,255,.28);border-radius:13px;background:linear-gradient(145deg,#302454,#11101d);color:#c9bcff}
+.creator-page .creator-series-submission .creator-submission-details{min-width:0;flex:1}
+.creator-page .creator-episode-submission{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid rgba(151,133,210,.13);border-radius:9px;background:rgba(7,7,15,.55)}
+.creator-page .creator-episode-submission>span{color:#bbaaff;font-size:9px;font-weight:800;white-space:nowrap}
+.creator-page .creator-episode-submission>strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.creator-page .creator-episode-submission>small{font-size:9px;color:#9c94b1;white-space:nowrap}
+.creator-page .creator-auto-playlist-label{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(105,204,155,.2);border-radius:30px;background:rgba(61,177,122,.09);color:#a9e6c8;font-size:10px;font-weight:800;white-space:nowrap}
+@media(max-width:620px){.creator-page .creator-series-submission{display:grid;grid-template-columns:54px minmax(0,1fr)}.creator-page .creator-series-submission-art{width:54px;height:54px;flex-basis:54px}.creator-page .creator-series-submission .creator-submission-actions{grid-column:2}.creator-page .creator-episode-submission{grid-template-columns:auto minmax(0,1fr)}.creator-page .creator-episode-submission>small{grid-column:2}}
