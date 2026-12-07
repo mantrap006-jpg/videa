@@ -348,3 +348,23 @@
 .creator-page .creator-episode-submission>small{font-size:9px;color:#9c94b1;white-space:nowrap}
 .creator-page .creator-auto-playlist-label{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(105,204,155,.2);border-radius:30px;background:rgba(61,177,122,.09);color:#a9e6c8;font-size:10px;font-weight:800;white-space:nowrap}
 @media(max-width:620px){.creator-page .creator-series-submission{display:grid;grid-template-columns:54px minmax(0,1fr)}.creator-page .creator-series-submission-art{width:54px;height:54px;flex-basis:54px}.creator-page .creator-series-submission .creator-submission-actions{grid-column:2}.creator-page .creator-episode-submission{grid-template-columns:auto minmax(0,1fr)}.creator-page .creator-episode-submission>small{grid-column:2}}
+
+/* YOUR LIBRARY — series and episode actions */
+.creator-page .creator-library-series-actions{align-items:flex-start;flex-direction:column;gap:10px}
+.creator-page .creator-library-series-actions>.creator-row-actions{width:100%;display:flex;flex-wrap:wrap;gap:8px}
+.creator-page .creator-library-series-actions .button{min-height:35px;padding:8px 11px;border-radius:9px;font-size:10px;font-weight:800}
+.creator-page .creator-library-series-actions .button:first-child{background:linear-gradient(110deg,#725be8,#9275ff);border-color:transparent;color:#fff}
+.creator-page .creator-library-series-actions .button-danger{border:1px solid rgba(255,112,139,.22);background:rgba(201,62,91,.09);color:#ffacbc}
+.creator-page .creator-library-series-actions .button-danger:hover{background:rgba(201,62,91,.17);border-color:rgba(255,112,139,.42)}
+.creator-page .creator-episode-watch{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border:1px solid rgba(151,133,210,.2);border-radius:7px;background:rgba(124,99,230,.1);color:#c8bcff;font-size:9px;font-weight:800;text-decoration:none;white-space:nowrap}
+.creator-page .creator-episode-watch:hover{background:rgba(124,99,230,.2);border-color:rgba(166,145,255,.4)}
+@media(max-width:620px){
+ .creator-page .creator-library-series-actions .creator-row-actions{display:grid;grid-template-columns:1fr 1fr}
+ .creator-page .creator-library-series-actions .creator-row-actions .button-danger{grid-column:1/-1}
+ .creator-page .creator-episode-submission{grid-template-columns:auto minmax(0,1fr) auto}
+ .creator-page .creator-episode-watch{grid-column:2/-1;justify-self:start}
+}
+@media(max-width:390px){
+ .creator-page .creator-library-series-actions .creator-row-actions{grid-template-columns:1fr}
+ .creator-page .creator-library-series-actions .creator-row-actions .button-danger{grid-column:auto}
+}
