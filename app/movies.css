@@ -281,3 +281,59 @@
  .creator-page .creator-hero:after{display:none}
  .creator-page .creator-plan,.creator-page .creator-submission-row>img,.creator-page .creator-series-item,.creator-page .creator-playlist-card{transition:none}
 }
+
+
+/* Series catalogue and episode publishing */
+.creator-page .creator-series-create>h2{font-size:clamp(21px,2.4vw,27px);margin-bottom:7px}
+.creator-page .creator-series-create>p{font-size:12px;line-height:1.65;margin:0 0 18px;color:#a9a3bb}
+.creator-page .creator-series-create>form{padding:17px;border:1px solid rgba(153,132,255,.17);border-radius:15px;background:linear-gradient(145deg,rgba(8,8,17,.65),rgba(20,16,36,.55))}
+.creator-page .creator-series-create>form>.button{width:100%;min-height:47px;background:linear-gradient(110deg,#725be8,#9275ff);box-shadow:0 9px 24px rgba(113,89,228,.2)}
+.creator-page .creator-series-list{margin-top:22px;padding-top:20px}
+.creator-page .creator-series-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.creator-page .creator-series-heading h3{margin:5px 0 0;font-size:17px;letter-spacing:-.025em}
+.creator-page .creator-series-count{padding:6px 10px;border:1px solid rgba(158,137,255,.2);border-radius:30px;background:rgba(124,99,230,.1);color:#c7baff;font-size:10px;font-weight:800;white-space:nowrap}
+.creator-page .creator-series-item{padding:14px;margin:0 0 10px;border:1px solid rgba(151,133,210,.15);border-radius:14px;background:linear-gradient(130deg,rgba(30,25,51,.75),rgba(13,12,23,.82));}
+.creator-page .creator-series-item:hover{transform:translateY(-2px);border-color:rgba(157,137,255,.38);box-shadow:0 12px 26px rgba(0,0,0,.18)}
+.creator-page .creator-series-main{display:flex;align-items:center;gap:11px;min-width:0}
+.creator-page .creator-series-icon,.creator-page .creator-episode-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(159,137,255,.25);border-radius:12px;background:linear-gradient(145deg,rgba(120,95,236,.2),rgba(55,43,94,.3));color:#c4b6ff}
+.creator-page .creator-series-copy{display:grid;gap:5px;min-width:0;flex:1}
+.creator-page .creator-series-copy strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.creator-page .creator-series-copy small{font-size:10px;color:#a9a2bb}
+.creator-page .creator-series-copy small span{color:#716a86}
+.creator-page .creator-series-status{flex:0 0 auto;padding:6px 9px;border:1px solid transparent;border-radius:30px;font-size:9px;font-weight:850;letter-spacing:.02em}
+.creator-page .creator-series-status.is-ongoing{color:#a9e6c8;background:rgba(61,177,122,.1);border-color:rgba(93,210,153,.2)}
+.creator-page .creator-series-status.is-complete{color:#c8bdff;background:rgba(127,102,238,.12);border-color:rgba(153,132,255,.22)}
+.creator-page .creator-series-item>.creator-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 0 53px}
+.creator-page .creator-series-item>.creator-row-actions .button{min-height:36px;padding:8px 12px;border-radius:9px;font-size:10px;font-weight:800}
+.creator-page .creator-series-item>.creator-row-actions .button:first-child{background:rgba(125,100,235,.15);border-color:rgba(156,135,255,.28);color:#d3caff}
+.creator-page .creator-episode-form{display:grid;gap:13px;margin:15px 0 0;padding:16px;border:1px solid rgba(150,130,255,.3);border-radius:14px;background:radial-gradient(ellipse at 100% 0,rgba(117,91,230,.12),transparent 45%),#0c0b17}
+.creator-page .creator-episode-heading{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px solid rgba(150,137,190,.15)}
+.creator-page .creator-episode-heading h4{margin:4px 0 3px;font-size:14px;line-height:1.35}
+.creator-page .creator-episode-heading p{margin:0;color:#9f99b2;font-size:10px;line-height:1.5}
+.creator-page .creator-episode-form label{display:grid;gap:7px;font-size:10px}
+.creator-page .creator-episode-form input:not([type=checkbox]){width:100%;min-width:0;min-height:43px;padding:10px 11px;border:1px solid #39334f;border-radius:9px;background:#090914;color:#fff;font-size:11px}
+.creator-page .creator-episode-form .creator-form-row{grid-template-columns:minmax(90px,.65fr) minmax(0,1.35fr);align-items:end}
+.creator-page .creator-check-episode{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;border-radius:9px;font-size:10px;font-weight:800}
+.creator-page .creator-episode-form .creator-rights-confirm{margin-top:1px}
+.creator-page .creator-episode-form .creator-row-actions{display:grid;grid-template-columns:1fr auto;gap:9px}
+.creator-page .creator-episode-form .creator-row-actions .button{min-height:43px;border-radius:9px;font-size:11px;font-weight:800}
+.creator-page .creator-episode-form .creator-row-actions .button:first-child{background:linear-gradient(110deg,#725be8,#9275ff);box-shadow:0 8px 20px rgba(113,89,228,.18)}
+.creator-page .creator-series-create>.success{padding:10px 12px;border:1px solid rgba(98,205,150,.22);border-radius:10px;background:rgba(56,157,108,.09);color:#a8e9c8;font-size:11px}
+.creator-page .creator-series-create>.error{padding:10px 12px;border:1px solid rgba(255,113,140,.22);border-radius:10px;background:rgba(201,62,91,.08);color:#ffb1c0;font-size:11px}
+@media(max-width:620px){
+ .creator-page .creator-series-create>form{padding:13px}
+ .creator-page .creator-series-item{padding:12px}
+ .creator-page .creator-series-main{gap:9px;flex-wrap:wrap}
+ .creator-page .creator-series-icon{width:38px;height:38px;flex-basis:38px}
+ .creator-page .creator-series-copy{min-width:calc(100% - 60px)}
+ .creator-page .creator-series-status{margin-left:47px}
+ .creator-page .creator-series-item>.creator-row-actions{margin-left:0}
+ .creator-page .creator-series-item>.creator-row-actions .button{flex:1;justify-content:center}
+ .creator-page .creator-episode-form{padding:12px}
+ .creator-page .creator-episode-form .creator-form-row{grid-template-columns:1fr}
+ .creator-page .creator-check-episode{width:100%}
+}
+@media(max-width:380px){
+ .creator-page .creator-episode-form .creator-row-actions{grid-template-columns:1fr}
+ .creator-page .creator-series-item>.creator-row-actions{display:grid;grid-template-columns:1fr}
+}
