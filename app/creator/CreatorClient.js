@@ -42,7 +42,7 @@ export default function CreatorClient() {
       const response = await fetch("/api/creator/videos", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load submissions.");
-      setMovies(Array.isArray(data.videos) ? data.videos.filter(video => video.contentType !== "episode") : []);
+      setMovies(Array.isArray(data.videos) ? data.videos : []);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -344,7 +344,24 @@ export default function CreatorClient() {
             <div><div className="eyebrow">YOUR LIBRARY</div><h2>My movie submissions</h2></div>
             <button type="button" className="button button-secondary" onClick={loadMovies} disabled={loading}><RefreshCw size={15}/> Refresh</button>
           </div>
-          {loading ? <p className="muted">Loading your submissions...</p> : movies.length === 0 ? <p className="muted">You have not submitted any movies yet.</p> : movies.map(movie => (
+          {loading ? <p className="muted">Loading your submissions...</p> : movies.filter(movie => movie.contentType !== "episode").length === 0 && seriesList.length === 0 ? <p className="muted">You have not submitted any movies or series yet.</p> : <>
+            {seriesList.map(series => {
+              const episodes = movies.filter(video => video.contentType === "episode" && String(video.series) === String(series._id)).sort((a,b) => (a.seasonNumber-b.seasonNumber) || (a.episodeNumber-b.episodeNumber));
+              return <article className="creator-submission-row creator-series-submission" key={"series-"+series._id}>
+                <div className="creator-series-submission-art"><Clapperboard size={24}/></div>
+                <div className="creator-submission-details">
+                  <strong>{series.title}</strong>
+                  <small>{series.genre || "Drama"} · {series.language || "Kinyarwanda"} · {series.status === "completed" ? "Completed" : "Ongoing"}</small>
+                  <small>{episodes.length} {episodes.length === 1 ? "episode" : "episodes"} · Automatic series playlist</small>
+                  {episodes.map(episode => <div className="creator-episode-submission" key={episode._id}>
+                    <span>S{String(episode.seasonNumber || 1).padStart(2,"0")} · EP{String(episode.episodeNumber || 1).padStart(2,"0")}</span>
+                    <strong>{episode.title}</strong><small>{statusLabel[episode.status] || "Published"}</small>
+                  </div>)}
+                </div>
+                <div className="creator-submission-actions"><span className="creator-status creator-status-published"><CheckCircle2 size={14}/> Series catalogue</span></div>
+              </article>;
+            })}
+            {movies.filter(movie => movie.contentType !== "episode").map(movie => (
             <article className="creator-submission-row" key={movie._id}>
               <img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt="" />
               <div className="creator-submission-details">
@@ -392,6 +409,7 @@ export default function CreatorClient() {
               </div>
             </article>
           ))}
+          </>}
         </div>
       </div>
 
@@ -405,7 +423,7 @@ export default function CreatorClient() {
           <label>Playlist name<input required minLength={2} maxLength={80} value={playlistForm.title} onChange={e => setPlaylistForm({...playlistForm,title:e.target.value})} placeholder="e.g. Best of Rwandan Drama"/></label>
           <label>Description<textarea rows={2} maxLength={500} value={playlistForm.description} onChange={e => setPlaylistForm({...playlistForm,description:e.target.value})} placeholder="Describe this collection"/></label>
           <div className="creator-playlist-picker"><div className="creator-playlist-picker-title"><strong>Add movies</strong><span>{playlistForm.movieIds.length} selected</span></div>
-            {movies.filter(movie => movie.status !== "removed").length === 0 ? <p className="muted">Submit movies first to add them to a playlist.</p> : movies.filter(movie => movie.status !== "removed").map(movie => (
+            {movies.filter(movie => movie.contentType !== "episode" && movie.status !== "removed").length === 0 ? <p className="muted">Submit movies first to add them to a playlist.</p> : movies.filter(movie => movie.contentType !== "episode" && movie.status !== "removed").map(movie => (
               <label className="creator-playlist-option" key={movie._id}><input type="checkbox" checked={playlistForm.movieIds.includes(String(movie._id))} onChange={() => togglePlaylistMovie(String(movie._id))}/><img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt=""/><span><strong>{movie.title}</strong><small>{statusLabel[movie.status] || "Under review"}</small></span></label>
             ))}
           </div>
@@ -414,7 +432,7 @@ export default function CreatorClient() {
         </form>
         <div className="creator-playlist-list">
           {playlists.length === 0 ? <p className="muted">No playlists yet. Create your first collection above.</p> : playlists.map(playlist => (
-            <article className="creator-playlist-card" key={playlist._id}><div className="creator-playlist-card-icon"><ListPlus size={19}/></div><div className="creator-playlist-card-copy"><strong>{playlist.title}</strong><p>{playlist.description || "No description added."}</p><small>{(playlist.movies || []).length} movies · Updated {new Date(playlist.updatedAt || playlist.createdAt).toLocaleDateString()}</small></div><div className="creator-row-actions"><button type="button" className="button button-secondary" onClick={() => editPlaylist(playlist)}><Pencil size={14}/> Edit</button><button type="button" className="button button-secondary" onClick={() => deletePlaylist(playlist)}><Trash2 size={14}/> Delete</button></div></article>
+            <article className="creator-playlist-card" key={playlist._id}><div className="creator-playlist-card-icon"><ListPlus size={19}/></div><div className="creator-playlist-card-copy"><strong>{playlist.title}</strong><p>{playlist.description || "No description added."}</p><small>{(playlist.movies || []).length} movies · Updated {new Date(playlist.updatedAt || playlist.createdAt).toLocaleDateString()}</small></div>{playlist.series ? <span className="creator-auto-playlist-label"><CheckCircle2 size={13}/> Auto series playlist</span> : <div className="creator-row-actions"><button type="button" className="button button-secondary" onClick={() => editPlaylist(playlist)}><Pencil size={14}/> Edit</button><button type="button" className="button button-secondary" onClick={() => deletePlaylist(playlist)}><Trash2 size={14}/> Delete</button></div>}</article>
           ))}
         </div>
       </section>
