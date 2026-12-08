@@ -19,8 +19,8 @@ export default async function VideosPage({ searchParams }) {
   const genre = typeof params?.genre === "string" ? params.genre.trim().slice(0, 40) : "";
   const page = Math.max(1, Math.min(Number.parseInt(params?.page || "1", 10) || 1, 10000));
   const pageSize = 24;
-  const movieFilter = { active: true, $and: [{ $or: [{ contentType: "movie" }, { contentType: { $exists: false } }] }, { $or: [{ status: "published" }, { status: { $exists: false } }] }] };
-  const seriesFilter = { active: true, status: { $in: ["ongoing", "completed"] } };
+  const movieFilter = { active: { $ne: false }, status: { $nin: ["rejected", "removed"] }, contentType: { $ne: "episode" } };
+  const seriesFilter = { active: { $ne: false }, status: { $ne: "removed" } };
   if (q) {
     const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     movieFilter.$and.push({ $or: [
@@ -36,12 +36,12 @@ export default async function VideosPage({ searchParams }) {
     Video.countDocuments(movieFilter),
     Series.find(seriesFilter).sort({ updatedAt: -1 }).limit(24).lean(),
     Series.countDocuments(seriesFilter),
-    Video.distinct("genre", { active: true, contentType: { $ne: "episode" }, status: "published" }),
-    Series.distinct("genre", { active: true, status: { $in: ["ongoing", "completed"] } })
+    Video.distinct("genre", { active: { $ne: false }, contentType: { $ne: "episode" }, status: { $nin: ["rejected", "removed"] } }),
+    Series.distinct("genre", { active: { $ne: false }, status: { $ne: "removed" } })
   ]);
   const seriesCards = await Promise.all(series.map(async item => {
-    const episode = await Video.findOne({ series: item._id, contentType: "episode", active: true, status: "published" }).sort({ seasonNumber: 1, episodeNumber: 1 }).select("youtubeId").lean();
-    const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: true, status: "published" });
+    const episode = await Video.findOne({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } }).sort({ seasonNumber: 1, episodeNumber: 1 }).select("youtubeId").lean();
+    const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } });
     return { ...item, posterId: episode?.youtubeId || "", episodeCount };
   }));
   const genres = [...new Set([...movieGenres, ...seriesGenres].filter(Boolean))].sort();
