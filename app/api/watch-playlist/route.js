@@ -24,7 +24,7 @@ export async function GET(request) {
   try {
     await connectDB();
     const current = request.nextUrl.searchParams.get("current") || "";
-    const published = { active: true, status: "published" };
+    const published = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
     const currentVideo = current
       ? await Video.findOne({ _id: current, ...published }).select(movieFields).lean()
       : null;
