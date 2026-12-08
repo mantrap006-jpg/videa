@@ -1,4 +1,5 @@
 import "../../movies.css";
+import "../series-page.css";
 import mongoose from "mongoose";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ export default async function SeriesPage({ params }) {
   const series = await Series.findOne({ _id: id, active: true, status: { $in: ["ongoing", "completed"] } }).lean();
   if (!series) notFound();
   const episodes = await Video.find({ series: series._id, contentType: "episode", active: true, status: "published" }).sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).select("title description youtubeId seasonNumber episodeNumber episodeTitle durationSeconds").lean();
-  return <main className="movies-page">
+  return <main className="movies-page series-page">
     <Link href="/videos" className="movie-back"><ArrowLeft size={17}/> All movies and series</Link>
     <header className="series-page-heading">
       <span className="movies-eyebrow"><Clapperboard size={14}/> VIDEA SERIES</span>
