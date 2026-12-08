@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./creator/creator-studio.css";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import User from "@/models/User";
