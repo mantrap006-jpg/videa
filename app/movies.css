@@ -90,3 +90,8 @@
 @keyframes moviesHeroEnter{from{opacity:.35;transform:translateX(15px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
 @media(max-width:760px){.movies-home-art.movies-hero-rotator{min-height:330px}.movies-hero-slides{width:min(230px,62%)}.movies-hero-slide-copy{left:13px;right:13px;bottom:15px}.movies-hero-slide-copy strong{font-size:17px}.movies-hero-slide-top{left:12px;right:12px;top:12px;font-size:7px}.movies-hero-play{width:36px;height:36px;right:10px;top:42px}.movies-hero-pagination{bottom:10px}.movies-hero-rotator .movies-art-tag{bottom:2px}}
 @media(prefers-reduced-motion:reduce){.movies-hero-slide{animation:none}}
+
+/* Watch page recommendation grouping */
+.movie-watch-recommendations{display:grid;gap:14px;min-width:0}
+.movie-watch-recommendations .movie-related{min-width:0}
+@media(max-width:700px){.movie-watch-recommendations{width:100%;gap:12px}.movie-watch-recommendations .movie-related{width:100%}}
