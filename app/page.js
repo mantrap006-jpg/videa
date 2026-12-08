@@ -41,21 +41,21 @@ export default async function HomePage() {
   let seriesCatalogues = [];
   try {
     await connectDB();
-    const published = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
+    // Older submissions may not have every newer field. Treat anything not explicitly removed/rejected as visible; creator submissions are auto-published.
     [movies, seriesCatalogues] = await Promise.all([
-      Video.find({ active: true, $and: [{ $or: [{ status: "published" }, { status: { $exists: false } }] }, { $or: [{ contentType: "movie" }, { contentType: { $exists: false } }] }] })
+      Video.find({ active: { $ne: false }, status: { $nin: ["rejected", "removed"] }, contentType: { $ne: "episode" } })
         .select("title description youtubeId genre releaseYear language")
         .sort({ createdAt: -1 }).limit(8).lean(),
-      Series.find({ active: true, status: { $in: ["ongoing", "completed"] } })
+      Series.find({ active: { $ne: false }, status: { $ne: "removed" } })
         .sort({ updatedAt: -1 }).limit(8).lean()
     ]);
     seriesCatalogues = await Promise.all(seriesCatalogues.map(async item => {
-      const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", ...published })
+      const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } })
         .sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).select("youtubeId").lean();
-      const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", ...published });
+      const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } });
       return { ...item, _id: String(item._id), posterId: firstEpisode?.youtubeId || "", episodeCount };
     }));
-  } catch {}
+  } catch (error) { console.error("Homepage catalogue query failed:", error); }
 
   return <main className="movies-home">
     <section className="movies-home-hero">
