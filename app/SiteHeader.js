@@ -14,7 +14,7 @@ export default function SiteHeader({ user }) {
   const homeHref = user ? (user.role === "creator" ? "/creator" : "/videos") : "/";
   return <>
     <header className="topbar">
-      <a href={homeHref} className="brand" aria-label="Videa home"><img src="/logo.svg" alt="VIDEA" width="154" height="40"/></a>
+      <a href={homeHref} className="brand" aria-label="Videa home"><span className="brand-wordmark" aria-label="VIDEA"><span className="brand-v">V</span><span className="brand-rest">IDEA</span></span></a>
       <Navigation user={user}>
         <a href="/news" className={isActive("/news") ? "nav-active" : ""}><Bell {...iconProps}/> News</a>
         <a href="/videos"><Video {...iconProps}/> Movies</a>
