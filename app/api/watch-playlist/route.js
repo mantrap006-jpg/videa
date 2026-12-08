@@ -38,25 +38,18 @@ export async function GET(request) {
       }).select(movieFields).sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).limit(60).lean();
     }
 
-    const movieFilter = {
-      ...published,
-      contentType: { $ne: "episode" }
-    };
-    let movies = await Video.find(movieFilter)
-      .select(movieFields)
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .lean();
-
+    const movieFilter = { ...published, contentType: { $ne: "episode" } };
+    let movies = await Video.find(movieFilter).select(movieFields).sort({ createdAt: -1 }).limit(20).lean();
     if (currentVideo && currentVideo.contentType !== "episode" && !movies.some(movie => String(movie._id) === current)) {
       movies = [currentVideo, ...movies.slice(0, 19)];
     }
 
-    const episodeIds = new Set(episodes.map(item => String(item._id)));
-    const remainingMovies = movies.filter(item => !episodeIds.has(String(item._id)));
+    const episodeItems = episodes.filter(item => String(item._id) !== current).map(serialize);
+    const movieItems = movies.map(serialize);
     return NextResponse.json({
-      items: [...episodes, ...remainingMovies].map(serialize),
-      sectionTitle: currentVideo?.contentType === "episode" ? "More episodes" : "More movies",
+      episodes: episodeItems,
+      movies: movieItems,
+      items: [...episodes, ...movies].map(serialize),
       currentContentType: currentVideo?.contentType || "movie"
     });
   } catch (error) {
