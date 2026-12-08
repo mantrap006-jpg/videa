@@ -11,8 +11,8 @@ export default function WatchMoviePage() {
   const { id } = useParams();
   const router = useRouter();
   const [movie, setMovie] = useState(null);
-  const [related, setRelated] = useState([]);
-  const [relatedHeading, setRelatedHeading] = useState("More movies");
+  const [relatedEpisodes, setRelatedEpisodes] = useState([]);
+  const [relatedMovies, setRelatedMovies] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -43,8 +43,8 @@ export default function WatchMoviePage() {
       .then(r=>r.ok?r.json():Promise.reject(new Error("Unavailable")))
       .then(data=>{
         if (!cancelled) {
-          setRelated((data.items||[]).filter(item=>item._id!==id));
-          setRelatedHeading(data.sectionTitle || "More movies");
+          setRelatedEpisodes(data.episodes || []);
+          setRelatedMovies((data.movies || []).filter(item=>item._id!==id));
         }
       })
       .catch(()=>{});
@@ -73,8 +73,13 @@ export default function WatchMoviePage() {
         <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
         <div className="movie-free-note"><Play size={16}/> Free movie streaming for registered Videa members. Playback is provided by YouTube's embedded player.</div>
       </section>
-      <aside className="movie-related"><div className="movie-related-heading"><h2>{relatedHeading}</h2><Link href="/videos">See all</Link></div>
-        {related.length?related.map(item=><Link href={"/watch/"+item._id} className="movie-related-item" key={item._id}><img src={item.thumbnail} alt=""/><span><strong>{item.title}</strong><small>{item.contentType === "episode" ? "S"+String(item.seasonNumber || 1).padStart(2,"0")+" · EP"+String(item.episodeNumber || 1).padStart(2,"0") : item.genre+" · "+item.channelTitle}</small></span></Link>):<p className="movie-related-empty">{relatedHeading === "More episodes" ? "More episodes will appear here." : "More movies will appear here."}</p>}
+      <aside className="movie-watch-recommendations">
+        {isEpisode && <section className="movie-related"><div className="movie-related-heading"><h2>More episodes</h2><Link href={movie.series ? "/series/"+movie.series.id : "/videos"}>See all</Link></div>
+          {relatedEpisodes.length ? relatedEpisodes.map(item=><Link href={"/watch/"+item._id} className="movie-related-item" key={item._id}><img src={item.thumbnail} alt=""/><span><strong>{item.title}</strong><small>{"S"+String(item.seasonNumber || 1).padStart(2,"0")+" · EP"+String(item.episodeNumber || 1).padStart(2,"0")}</small></span></Link>) : <p className="movie-related-empty">No other published episodes yet.</p>}
+        </section>}
+        <section className="movie-related"><div className="movie-related-heading"><h2>More movies</h2><Link href="/videos">See all</Link></div>
+          {relatedMovies.length ? relatedMovies.map(item=><Link href={"/watch/"+item._id} className="movie-related-item" key={item._id}><img src={item.thumbnail} alt=""/><span><strong>{item.title}</strong><small>{item.genre+" · "+item.channelTitle}</small></span></Link>) : <p className="movie-related-empty">More movies will appear here.</p>}
+        </section>
       </aside>
     </div>
   </main>;
