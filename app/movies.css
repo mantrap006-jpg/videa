@@ -95,3 +95,29 @@
 .movie-watch-recommendations{display:grid;gap:14px;min-width:0}
 .movie-watch-recommendations .movie-related{min-width:0}
 @media(max-width:700px){.movie-watch-recommendations{width:100%;gap:12px}.movie-watch-recommendations .movie-related{width:100%}}
+
+/* Movie comments */
+.movie-comments{margin-top:20px;padding:19px;border:1px solid #2b2840;border-radius:14px;background:#11101e}
+.movie-comments-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.movie-comments-heading h2{display:flex;align-items:center;gap:9px;margin:0;font-size:19px;color:#f5f2ff}
+.movie-comments-heading h2 svg{color:#aa9cff}
+.movie-comments-heading>span{min-width:27px;padding:4px 8px;text-align:center;border-radius:20px;background:#25203b;color:#c8bdff;font-size:11px;font-weight:800}
+.movie-comment-form{display:grid;gap:10px}
+.movie-comment-form textarea{width:100%;min-height:82px;resize:vertical;padding:13px;border:1px solid #38324f;border-radius:10px;outline:none;background:#0b0a14;color:#f7f4ff;font:inherit;font-size:13px;line-height:1.5}
+.movie-comment-form textarea:focus{border-color:#8875f5;box-shadow:0 0 0 3px rgba(117,99,237,.13)}
+.movie-comment-form textarea::placeholder{color:#777188}
+.movie-comment-form-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.movie-comment-form-bottom small{color:#8f89a2;font-size:10px}
+.movie-comment-form-bottom button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:0;border-radius:9px;background:#7563ed;color:white;font-size:12px;font-weight:800;cursor:pointer}
+.movie-comment-form-bottom button:disabled{opacity:.45;cursor:not-allowed}
+.movie-comments-error{margin:12px 0 0;color:#ff9caa;font-size:12px}
+.movie-comments-empty{padding:22px 8px;margin:0;text-align:center;color:#928ba5;font-size:12px}
+.movie-comment-list{display:grid;margin-top:14px}
+.movie-comment{display:flex;gap:11px;padding:15px 0;border-top:1px solid #29263e}
+.movie-comment-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#7563ed,#38275c);color:white;font-size:13px;font-weight:850}
+.movie-comment-content{min-width:0;flex:1}
+.movie-comment-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.movie-comment-meta strong{color:#eeeaff;font-size:12px}
+.movie-comment-meta time{color:#817b91;font-size:10px}
+.movie-comment-content p{margin:7px 0 0;color:#c4bfd1;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.movie-comments{padding:14px}.movie-comment-form-bottom{align-items:flex-start;flex-direction:column}.movie-comment-form-bottom button{width:100%}}
