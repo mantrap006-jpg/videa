@@ -9,7 +9,7 @@ const mobileIconProps = { size: 19, strokeWidth: 1.9 };
 
 export default function SiteHeader({ user }) {
   const pathname = usePathname();
-  if (pathname === "/login" || pathname === "/signup" || pathname === "/auth" || pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/auth" || pathname === "/admin/login") return null;
   const isActive = (href) => pathname === href || pathname.startsWith(href + "/");
   const homeHref = user ? (user.role === "creator" ? "/creator" : "/videos") : "/";
   return <>
@@ -33,6 +33,7 @@ export default function SiteHeader({ user }) {
       <a href="/news" className={isActive("/news")?"mobile-nav-item active":"mobile-nav-item"}><Bell {...mobileIconProps}/><span>News</span></a>
       <a href="/videos" className={isActive("/videos")?"mobile-nav-item active":"mobile-nav-item"}><Video {...mobileIconProps}/><span>Movies</span></a>
       {user.role==="creator"&&<a href="/creator" className={isActive("/creator")?"mobile-nav-item active":"mobile-nav-item"}><Clapperboard {...mobileIconProps}/><span>Studio</span></a>}
+      {user.role==="admin"&&<a href="/admin" className={isActive("/admin")?"mobile-nav-item active":"mobile-nav-item"}><ShieldCheck {...mobileIconProps}/><span>Admin</span></a>}
       <a href="/account" className={isActive("/account")?"mobile-nav-item active":"mobile-nav-item"}><UserCircle {...mobileIconProps}/><span>Account</span></a>
     </nav>}
   </>;
