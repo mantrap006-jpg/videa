@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Series from "@/models/Series";
+import Playlist from "@/models/Playlist";
 import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { getActiveUserFromRequest } from "@/lib/auth";
@@ -42,7 +43,8 @@ export async function POST(request) {
     if (title.length < 2) return NextResponse.json({ error: "Series title must contain at least 2 characters." }, { status: 400 });
     if (releaseYear !== null && (!Number.isInteger(releaseYear) || releaseYear < 1900 || releaseYear > new Date().getFullYear() + 2)) return NextResponse.json({ error: "Enter a valid release year." }, { status: 400 });
     const series = await Series.create({ creator: auth.user._id, title, description, genre, language, releaseYear, status: "ongoing", active: true });
-    return NextResponse.json({ message: "Series catalogue created. Add episodes to publish it.", series }, { status: 201 });
+    const playlist = await Playlist.create({ creator: auth.user._id, series: series._id, title, description: description || "Episodes from " + title, movies: [] });
+    return NextResponse.json({ message: "Series catalogue created. Its automatic episode playlist is ready.", series, playlist }, { status: 201 });
   } catch (error) {
     console.error("Series catalogue creation failed:", error);
     return NextResponse.json({ error: "Could not create series catalogue." }, { status: 500 });

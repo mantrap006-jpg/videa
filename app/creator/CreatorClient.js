@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus } from "lucide-react";
+import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus, Play, Check, RotateCcw } from "lucide-react";
 
 const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
 const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
 
 export default function CreatorClient() {
   const [uploadType, setUploadType] = useState("movie");
+  const [movieStep, setMovieStep] = useState(1);
   const [seriesForm, setSeriesForm] = useState({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
   const [seriesList, setSeriesList] = useState([]);
   const [seriesSaving, setSeriesSaving] = useState(false);
@@ -41,7 +42,7 @@ export default function CreatorClient() {
       const response = await fetch("/api/creator/videos", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load submissions.");
-      setMovies(Array.isArray(data.videos) ? data.videos.filter(video => video.contentType !== "episode") : []);
+      setMovies(Array.isArray(data.videos) ? data.videos : []);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -145,6 +146,19 @@ export default function CreatorClient() {
     } catch (e) { setSeriesError(e.message); }
   }
 
+  async function removeSeries(series) {
+    if (!window.confirm('Remove "' + series.title + '" and all its episodes from Videa?')) return;
+    setSeriesError(""); setSeriesMessage("");
+    try {
+      const response = await fetch("/api/creator/series/" + series._id, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove series.");
+      setSeriesMessage(data.message || "Series removed.");
+      if (addingEpisodeTo === series._id) setAddingEpisodeTo("");
+      await loadMovies(); await loadSeries(); await loadPlaylists();
+    } catch (e) { setSeriesError(e.message); }
+  }
+
   async function loadPlaylists() {
     try {
       const response = await fetch("/api/creator/playlists", { cache: "no-store" });
@@ -202,6 +216,7 @@ export default function CreatorClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not retrieve YouTube details.");
       setForm(current => ({ ...current, title: data.title || "", description: data.description || "" }));
+      setMovieStep(2);
       setMessage("YouTube movie details retrieved. Complete the details and publish.");
     } catch (e) { setError(e.message); }
     finally { setLookingUp(false); }
@@ -221,6 +236,7 @@ export default function CreatorClient() {
       if (!response.ok) throw new Error(data.error || "Could not submit movie.");
       setMessage(data.message || "Movie published successfully.");
       setForm({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
+      setMovieStep(1);
       await loadMovies();
     } catch (e) { setError(e.message); }
     finally { setSubmitting(false); }
@@ -250,12 +266,20 @@ export default function CreatorClient() {
         {uploadType === "movie" ? <form onSubmit={submitMovie} className="card creator-form">
           <div className="eyebrow"><Film size={15} /> NEW MOVIE</div>
           <h2>Publish a YouTube movie</h2>
-          <label>YouTube movie URL
-            <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
-          </label>
-          <button className="button" type="button" onClick={lookupMovie} disabled={lookingUp}>
-            <Search size={16}/> {lookingUp ? "Retrieving details..." : "Retrieve movie details"}
-          </button>
+          <div className="creator-wizard-progress" aria-label="Movie publishing steps">
+            <span className={movieStep === 1 ? "active" : "complete"}><b>1</b> Video link</span>
+            <i />
+            <span className={movieStep === 2 ? "active" : ""}><b>2</b> Movie details</span>
+          </div>
+          {movieStep === 1 && <>
+            <label>YouTube movie URL
+              <input required type="url" value={form.youtubeUrl} placeholder="https://www.youtube.com/watch?v=..." onChange={e => setForm({ ...form, youtubeUrl: e.target.value, title: "", description: "" })} />
+            </label>
+            <button className="button" type="button" onClick={lookupMovie} disabled={lookingUp || !form.youtubeUrl.trim()}>
+              <Search size={16}/> {lookingUp ? "Retrieving details..." : "Verify video and continue"}
+            </button>
+          </>}
+          {movieStep === 2 && <>
           {form.title && <div className="creator-movie-preview">
             <strong>{form.title}</strong>
             <p>{form.description}</p>
@@ -276,7 +300,7 @@ export default function CreatorClient() {
           </div>
           <label>Original language
             <select value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}>
-              <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Other</option>
+              <option>Kinyarwanda</option><option>English</option><option>French</option><option>Swahili</option><option>Others</option>
             </select>
           </label>
           <label className="creator-rights-confirm">
@@ -286,6 +310,8 @@ export default function CreatorClient() {
           <button className="button creator-submit-button" type="submit" disabled={submitting || !form.rightsConfirmed}>
             <Send size={16}/> {submitting ? "Publishing..." : "Publish movie"}
           </button>
+          <button type="button" className="button button-secondary creator-step-back" onClick={() => setMovieStep(1)}>Back to video link</button>
+          </>}
           {message && <p className="success" role="status">{message}</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </form> : <div className="card creator-form creator-series-create">
@@ -303,17 +329,21 @@ export default function CreatorClient() {
             <button className="button" type="submit" disabled={seriesSaving || !seriesForm.title.trim()}><Plus size={16}/>{seriesSaving ? "Creating catalogue..." : "Create series catalogue"}</button>
           </form>
           <div className="creator-series-list">
-            <h3>My series catalogues</h3>
+            <div className="creator-series-heading"><div><div className="eyebrow"><ListPlus size={14}/> YOUR SHOWS</div><h3>My series catalogues</h3></div><span className="creator-series-count">{seriesList.length} {seriesList.length === 1 ? "series" : "series"}</span></div>
             {!seriesList.length ? <p className="muted">No series catalogues yet.</p> : seriesList.map(series=><article className="creator-series-item" key={series._id}>
-              <div><strong>{series.title}</strong><small>{series.genre} · {series.language} · {series.status === "completed" ? "Complete" : "Ongoing"}</small></div>
+              <div className="creator-series-main">
+                <div className="creator-series-icon"><Clapperboard size={20}/></div>
+                <div className="creator-series-copy"><strong>{series.title}</strong><small>{series.genre} <span>·</span> {series.language}</small></div>
+                <span className={"creator-series-status " + (series.status === "completed" ? "is-complete" : "is-ongoing")}>{series.status === "completed" ? "Completed" : "Ongoing"}</span>
+              </div>
               <div className="creator-row-actions">
                 <button type="button" className="button button-secondary" onClick={()=>{setAddingEpisodeTo(addingEpisodeTo===series._id?"":series._id);setEpisodeForm({youtubeUrl:"",seasonNumber:"1",rightsConfirmed:false});}}><Plus size={14}/> Add episode</button>
                 <button type="button" className="button button-secondary" onClick={()=>toggleSeriesComplete(series)}>{series.status === "completed" ? "Reopen series" : "Complete series"}</button>
               </div>
               {addingEpisodeTo === series._id && <div className="creator-episode-form">
-                <h4>Add episode to {series.title}</h4>
+                <div className="creator-episode-heading"><div className="creator-episode-icon"><Film size={18}/></div><div><span className="eyebrow">NEW EPISODE</span><h4>Add episode to {series.title}</h4><p>Verify the YouTube video, then publish it to this series.</p></div></div>
                 <label>YouTube episode URL<input type="url" required value={episodeForm.youtubeUrl} onChange={e=>setEpisodeForm({...episodeForm,youtubeUrl:e.target.value})} placeholder="https://www.youtube.com/watch?v=..."/></label>
-                <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary" onClick={lookupEpisode} disabled={episodeLookup}>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
+                <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary creator-check-episode" onClick={lookupEpisode} disabled={episodeLookup || !episodeForm.youtubeUrl.trim()}><Search size={14}/>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
                 <label className="creator-rights-confirm"><input type="checkbox" checked={episodeForm.rightsConfirmed} onChange={e=>setEpisodeForm({...episodeForm,rightsConfirmed:e.target.checked})}/> I own this episode or have permission from the rights holder.</label>
                 <div className="creator-row-actions"><button type="button" className="button" onClick={()=>addEpisode(series._id)} disabled={episodeSubmitting || !episodeForm.rightsConfirmed || !episodeForm.youtubeUrl.trim()}>{episodeSubmitting ? "Adding..." : "Publish episode"}</button><button type="button" className="button button-secondary" onClick={()=>setAddingEpisodeTo("")}>Cancel</button></div>
               </div>}
@@ -327,7 +357,39 @@ export default function CreatorClient() {
             <div><div className="eyebrow">YOUR LIBRARY</div><h2>My movie submissions</h2></div>
             <button type="button" className="button button-secondary" onClick={loadMovies} disabled={loading}><RefreshCw size={15}/> Refresh</button>
           </div>
-          {loading ? <p className="muted">Loading your submissions...</p> : movies.length === 0 ? <p className="muted">You have not submitted any movies yet.</p> : movies.map(movie => (
+          {loading ? <p className="muted">Loading your submissions...</p> : movies.filter(movie => movie.contentType !== "episode").length === 0 && seriesList.length === 0 ? <p className="muted">You have not submitted any movies or series yet.</p> : <>
+            {seriesList.map(series => {
+              const episodes = movies.filter(video => video.contentType === "episode" && String(video.series) === String(series._id)).sort((a,b) => (a.seasonNumber-b.seasonNumber) || (a.episodeNumber-b.episodeNumber));
+              return <article className="creator-submission-row creator-series-submission" key={"series-"+series._id}>
+                <div className="creator-series-submission-art"><Clapperboard size={24}/></div>
+                <div className="creator-submission-details">
+                  <strong>{series.title}</strong>
+                  <small>{series.genre || "Drama"} · {series.language || "Kinyarwanda"} · {series.status === "completed" ? "Completed" : "Ongoing"}</small>
+                  <small>{episodes.length} {episodes.length === 1 ? "episode" : "episodes"} · Automatic series playlist</small>
+                  {episodes.map(episode => <div className="creator-episode-submission" key={episode._id}>
+                    <span>S{String(episode.seasonNumber || 1).padStart(2,"0")} · EP{String(episode.episodeNumber || 1).padStart(2,"0")}</span>
+                    <strong>{episode.title}</strong>
+                    <small>{statusLabel[episode.status] || "Published"}</small>
+                    {episode.youtubeId && <a className="creator-episode-watch" href={"https://www.youtube.com/watch?v=" + episode.youtubeId} target="_blank" rel="noreferrer" aria-label={"Watch " + episode.title}><Play size={12}/> Watch</a>}
+                  </div>)}
+                </div>
+                <div className="creator-submission-actions creator-library-series-actions">
+                  <span className="creator-status creator-status-published"><CheckCircle2 size={14}/> Series catalogue</span>
+                  <div className="creator-row-actions">
+                    <button type="button" className="button button-secondary" onClick={() => { setUploadType("series"); setAddingEpisodeTo(series._id); setEpisodeForm({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      <Plus size={14}/> Add episode
+                    </button>
+                    <button type="button" className="button button-secondary" onClick={() => toggleSeriesComplete(series)}>
+                      {series.status === "completed" ? <><RotateCcw size={14}/> Reopen</> : <><Check size={14}/> Complete</>}
+                    </button>
+                    <button type="button" className="button button-danger" onClick={() => removeSeries(series)}>
+                      <Trash2 size={14}/> Remove
+                    </button>
+                  </div>
+                </div>
+              </article>;
+            })}
+            {movies.filter(movie => movie.contentType !== "episode").map(movie => (
             <article className="creator-submission-row" key={movie._id}>
               <img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt="" />
               <div className="creator-submission-details">
@@ -375,6 +437,7 @@ export default function CreatorClient() {
               </div>
             </article>
           ))}
+          </>}
         </div>
       </div>
 
@@ -388,7 +451,7 @@ export default function CreatorClient() {
           <label>Playlist name<input required minLength={2} maxLength={80} value={playlistForm.title} onChange={e => setPlaylistForm({...playlistForm,title:e.target.value})} placeholder="e.g. Best of Rwandan Drama"/></label>
           <label>Description<textarea rows={2} maxLength={500} value={playlistForm.description} onChange={e => setPlaylistForm({...playlistForm,description:e.target.value})} placeholder="Describe this collection"/></label>
           <div className="creator-playlist-picker"><div className="creator-playlist-picker-title"><strong>Add movies</strong><span>{playlistForm.movieIds.length} selected</span></div>
-            {movies.filter(movie => movie.status !== "removed").length === 0 ? <p className="muted">Submit movies first to add them to a playlist.</p> : movies.filter(movie => movie.status !== "removed").map(movie => (
+            {movies.filter(movie => movie.contentType !== "episode" && movie.status !== "removed").length === 0 ? <p className="muted">Submit movies first to add them to a playlist.</p> : movies.filter(movie => movie.contentType !== "episode" && movie.status !== "removed").map(movie => (
               <label className="creator-playlist-option" key={movie._id}><input type="checkbox" checked={playlistForm.movieIds.includes(String(movie._id))} onChange={() => togglePlaylistMovie(String(movie._id))}/><img src={movie.youtubeId ? "https://img.youtube.com/vi/"+movie.youtubeId+"/mqdefault.jpg" : "/videa-icon.svg"} alt=""/><span><strong>{movie.title}</strong><small>{statusLabel[movie.status] || "Under review"}</small></span></label>
             ))}
           </div>
@@ -397,7 +460,7 @@ export default function CreatorClient() {
         </form>
         <div className="creator-playlist-list">
           {playlists.length === 0 ? <p className="muted">No playlists yet. Create your first collection above.</p> : playlists.map(playlist => (
-            <article className="creator-playlist-card" key={playlist._id}><div className="creator-playlist-card-icon"><ListPlus size={19}/></div><div className="creator-playlist-card-copy"><strong>{playlist.title}</strong><p>{playlist.description || "No description added."}</p><small>{(playlist.movies || []).length} movies · Updated {new Date(playlist.updatedAt || playlist.createdAt).toLocaleDateString()}</small></div><div className="creator-row-actions"><button type="button" className="button button-secondary" onClick={() => editPlaylist(playlist)}><Pencil size={14}/> Edit</button><button type="button" className="button button-secondary" onClick={() => deletePlaylist(playlist)}><Trash2 size={14}/> Delete</button></div></article>
+            <article className="creator-playlist-card" key={playlist._id}><div className="creator-playlist-card-icon"><ListPlus size={19}/></div><div className="creator-playlist-card-copy"><strong>{playlist.title}</strong><p>{playlist.description || "No description added."}</p><small>{(playlist.movies || []).length} {playlist.series ? "episodes" : "movies"} · Updated {new Date(playlist.updatedAt || playlist.createdAt).toLocaleDateString()}</small></div>{playlist.series ? <span className="creator-auto-playlist-label"><CheckCircle2 size={13}/> Auto series playlist</span> : <div className="creator-row-actions"><button type="button" className="button button-secondary" onClick={() => editPlaylist(playlist)}><Pencil size={14}/> Edit</button><button type="button" className="button button-secondary" onClick={() => deletePlaylist(playlist)}><Trash2 size={14}/> Delete</button></div>}</article>
           ))}
         </div>
       </section>

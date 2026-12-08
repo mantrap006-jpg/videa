@@ -17,6 +17,7 @@ async function authorizedPlaylist(request, id) {
   const filter = user.role === "admin" ? { _id: id } : { _id: id, creator: user._id };
   const playlist = await Playlist.findOne(filter);
   if (!playlist) return { response: NextResponse.json({ error: "Playlist not found." }, { status: 404 }) };
+  if (playlist.series) return { response: NextResponse.json({ error: "Series playlists are managed automatically when you add or remove episodes." }, { status: 403 }) };
   return { playlist, user };
 }
 export async function PATCH(request, { params }) {

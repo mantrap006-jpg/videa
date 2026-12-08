@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Series from "@/models/Series";
 import Video from "@/models/Video";
+import Playlist from "@/models/Playlist";
 import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { getActiveUserFromRequest } from "@/lib/auth";
@@ -48,7 +49,8 @@ export async function POST(request, { params }) {
       durationSeconds: details.durationSeconds, durationVerifiedAt: new Date(), genre: series.genre,
       language: series.language, releaseYear: series.releaseYear, rightsConfirmed: true, status: "published", active: true
     });
-    return NextResponse.json({ message: "Episode added and published.", episode }, { status: 201 });
+    await Playlist.findOneAndUpdate({ series: series._id }, { $addToSet: { movies: episode._id } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    return NextResponse.json({ message: "Episode published and added to the series playlist.", episode }, { status: 201 });
   } catch (error) {
     if (error?.code === 11000) return NextResponse.json({ error: "This episode has already been added." }, { status: 409 });
     console.error("Episode upload failed:", error);
