@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Video from "@/models/Video";
 import { connectDB } from "@/lib/mongodb";
+import { getActiveUserFromRequest } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 const movieFields = "_id title youtubeId channelTitle durationSeconds genre releaseYear contentType series seasonNumber episodeNumber";
@@ -22,6 +23,8 @@ function serialize(movie) {
 
 export async function GET(request) {
   try {
+    const session = await getActiveUserFromRequest(request);
+    if (!session?.sub) return NextResponse.json({ error: "Sign in to watch movies for free.", signInRequired: true }, { status: 401 });
     await connectDB();
     const current = request.nextUrl.searchParams.get("current") || "";
     const published = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
