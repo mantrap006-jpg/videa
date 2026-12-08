@@ -43,7 +43,7 @@ export default async function HomePage() {
     await connectDB();
     const published = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
     [movies, seriesCatalogues] = await Promise.all([
-      Video.find({ ...published, $or: [{ contentType: "movie" }, { contentType: { $exists: false } }] })
+      Video.find({ active: true, $and: [{ $or: [{ status: "published" }, { status: { $exists: false } }] }, { $or: [{ contentType: "movie" }, { contentType: { $exists: false } }] }] })
         .select("title description youtubeId genre releaseYear language")
         .sort({ createdAt: -1 }).limit(8).lean(),
       Series.find({ active: true, status: { $in: ["ongoing", "completed"] } })
