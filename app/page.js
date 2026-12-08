@@ -6,9 +6,9 @@ import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import User from "@/models/User";
 import Video from "@/models/Video";
+import Series from "@/models/Series";
 import { connectDB } from "@/lib/mongodb";
-import { ArrowRight, Clapperboard, Play, Search, ShieldCheck, Users, Film } from "lucide-react";
-import HomeHeroMovies from "./HomeHeroMovies";
+import { ArrowRight, Clapperboard, Play, Search, ShieldCheck, Users, Film, Tv } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -36,13 +36,27 @@ export default async function HomePage() {
   } catch (error) {
     if (error?.digest?.startsWith("NEXT_REDIRECT")) throw error;
   }
+
   let movies = [];
+  let seriesCatalogues = [];
   try {
     await connectDB();
-    movies = await Video.find({ active: true, $or: [{ status: "published" }, { status: { $exists: false } }] })
-      .select("title description youtubeId genre releaseYear language")
-      .sort({ createdAt: -1 }).limit(8).lean();
+    const published = { active: true, $or: [{ status: "published" }, { status: { $exists: false } }] };
+    [movies, seriesCatalogues] = await Promise.all([
+      Video.find({ ...published, $or: [{ contentType: "movie" }, { contentType: { $exists: false } }] })
+        .select("title description youtubeId genre releaseYear language")
+        .sort({ createdAt: -1 }).limit(8).lean(),
+      Series.find({ active: true, status: { $in: ["ongoing", "completed"] } })
+        .sort({ updatedAt: -1 }).limit(8).lean()
+    ]);
+    seriesCatalogues = await Promise.all(seriesCatalogues.map(async item => {
+      const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", ...published })
+        .sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).select("youtubeId").lean();
+      const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", ...published });
+      return { ...item, _id: String(item._id), posterId: firstEpisode?.youtubeId || "", episodeCount };
+    }));
   } catch {}
+
   return <main className="movies-home">
     <section className="movies-home-hero">
       <div className="movies-home-copy">
@@ -52,13 +66,37 @@ export default async function HomePage() {
         <div className="movies-home-actions"><Link className="movies-primary-cta" href="/videos"><Play size={17} fill="currentColor"/> Explore movies</Link><Link className="movies-secondary-cta" href="/auth?mode=signup">Join Videa <ArrowRight size={16}/></Link></div>
         <div className="movies-home-trust"><ShieldCheck size={15}/> Free viewing for registered members · YouTube-powered playback</div>
       </div>
-      <HomeHeroMovies movies={movies.map(movie => ({ ...movie, _id: String(movie._id) }))}/>
-   </section>
+      <div className="movies-home-art" aria-label="Videa Rwandan cinema showcase">
+        <div className="movies-art-glow"/>
+        <div className="movies-art-orbit movies-art-orbit-one"/>
+        <div className="movies-art-orbit movies-art-orbit-two"/>
+        <div className="movies-art-backdrop"><span>RWANDA</span><small>MADE OF STORIES</small></div>
+        {movies[1]?.youtubeId ? <div className="movies-art-poster movies-art-poster-left"><img src={"https://img.youtube.com/vi/"+movies[1].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[1].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-feature">
+          {movies[0]?.youtubeId ? <img src={"https://img.youtube.com/vi/"+movies[0].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/> : <div className="movies-art-feature-fallback"><Clapperboard size={54}/><strong>RWANDA</strong><span>Stories on screen</span></div>}
+          <div className="movies-art-feature-shade"/>
+          <div className="movies-art-feature-copy"><span><i/> NOW SHOWING ON VIDEA</span><strong>{movies[0]?.title || "Discover Rwandan cinema"}</strong><small>FREE MOVIES · LOCAL STORIES</small></div>
+          <div className="movies-art-play"><Play size={20} fill="currentColor"/></div>
+        </div>
+        {movies[2]?.youtubeId ? <div className="movies-art-poster movies-art-poster-right"><img src={"https://img.youtube.com/vi/"+movies[2].youtubeId+"/hqdefault.jpg"} alt="" loading="lazy"/><span>{movies[2].genre || "Rwandan film"}</span></div> : null}
+        <div className="movies-art-tag"><Film size={15}/> Rwandan Cinema</div>
+      </div>
+    </section>
     <section className="movies-home-benefits">
       <div><Play size={19}/><span><strong>Watch for free</strong><small>No viewer subscription required</small></span></div>
       <div><Users size={19}/><span><strong>Local creators</strong><small>Discover stories from Rwanda</small></span></div>
       <div><Search size={19}/><span><strong>Easy discovery</strong><small>Find movies by title and genre</small></span></div>
     </section>
+    {seriesCatalogues.length > 0 && <section className="movies-home-library">
+      <div className="movies-home-section-heading"><div><span className="movies-eyebrow">FOLLOW THE STORY</span><h2>Series catalogues</h2><p>Explore each series and choose an episode inside.</p></div><Link href="/videos">Browse all <ArrowRight size={15}/></Link></div>
+      <div className="movies-grid">{seriesCatalogues.map(item=><article className="movie-card" key={item._id}>
+        <Link href={"/series/"+item._id} className="movie-poster">
+          {item.posterId ? <img src={"https://img.youtube.com/vi/"+item.posterId+"/hqdefault.jpg"} alt={"Poster for "+item.title} loading="lazy"/> : <div className="series-poster-placeholder"><Tv size={38}/></div>}
+          <span className="movie-play"><Play size={20} fill="currentColor"/></span><span className="movie-free">SERIES</span>
+        </Link>
+        <div className="movie-card-info"><span>{item.genre || "Rwandan series"}{item.releaseYear ? " · "+item.releaseYear : ""}</span><h2><Link href={"/series/"+item._id}>{item.title}</Link></h2><p>{item.description || "Explore the episodes in this series."}</p><small>{item.episodeCount} episodes · {item.status === "completed" ? "Complete" : "Ongoing"}</small></div>
+      </article>)}</div>
+    </section>}
     <section className="movies-home-library">
       <div className="movies-home-section-heading"><div><span className="movies-eyebrow">THE VIDEA COLLECTION</span><h2>Recently added movies</h2><p>Discover the latest movies published on Videa.</p></div><Link href="/videos">Browse all <ArrowRight size={15}/></Link></div>
       {movies.length ? <div className="movies-grid">{movies.map(movie=><article className="movie-card" key={String(movie._id)}><Link href={"/watch/"+movie._id} className="movie-poster"><img src={"https://img.youtube.com/vi/"+movie.youtubeId+"/hqdefault.jpg"} alt={"Poster for "+movie.title} loading="lazy"/><span className="movie-play"><Play size={20} fill="currentColor"/></span><span className="movie-free">FREE</span></Link><div className="movie-card-info"><span>{movie.genre || "Rwandan film"}{movie.releaseYear ? " · "+movie.releaseYear : ""}</span><h2><Link href={"/watch/"+movie._id}>{movie.title}</Link></h2><p>{movie.description || "Watch this movie on Videa."}</p><small>{movie.language || "Kinyarwanda"}</small></div></article>)}</div> : <div className="movies-empty"><Film size={32}/><h2>Rwandan movies are coming</h2><p>Creators can submit authorized YouTube movies. New titles appear automatically after publishing.</p></div>}
