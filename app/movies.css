@@ -91,34 +91,7 @@
 @media(max-width:760px){.movies-home-art.movies-hero-rotator{min-height:330px}.movies-hero-slides{width:min(230px,62%)}.movies-hero-slide-copy{left:13px;right:13px;bottom:15px}.movies-hero-slide-copy strong{font-size:17px}.movies-hero-slide-top{left:12px;right:12px;top:12px;font-size:7px}.movies-hero-play{width:36px;height:36px;right:10px;top:42px}.movies-hero-pagination{bottom:10px}.movies-hero-rotator .movies-art-tag{bottom:2px}}
 @media(prefers-reduced-motion:reduce){.movies-hero-slide{animation:none}}
 
-/* Watch page: full-width mobile player and compact recommendations */
-.movie-watch-page{min-width:0}
-.movie-watch-main{min-width:0}
-.movie-player-shell{width:100%;aspect-ratio:16/9;min-height:0}
-.movie-player-shell iframe{display:block}
-.movie-related{min-width:0}
-.movie-related-heading h2{font-size:18px;line-height:1.25}
-.movie-related-empty{font-size:12px;line-height:1.5}
-@media(max-width:700px){
-  .movie-watch-page{padding:18px 14px 42px}
-  .movie-watch-page>.movie-back{margin-bottom:13px;font-size:12px}
-  .movie-watch-layout{display:flex;flex-direction:column;gap:18px}
-  .movie-watch-main{width:100%;min-width:0}
-  .movie-player-shell{width:calc(100% + 28px);max-width:none;margin-left:-14px;aspect-ratio:16/9;border-radius:0;border-left:0;border-right:0;overflow:hidden;background:#000}
-  .movie-watch-title-row{margin:15px 0 12px;gap:10px}
-  .movie-watch-title-row h1{font-size:clamp(20px,5.8vw,27px);line-height:1.2;letter-spacing:-.55px}
-  .movie-watch-title-row .movies-eyebrow{font-size:9px;letter-spacing:1.1px}
-  .movie-watch-meta{font-size:11px;line-height:1.55}
-  .movie-watch-title-row .movie-free-large{font-size:9px;padding:5px 7px;margin-top:3px}
-  .movie-description{padding:13px;border-radius:10px}
-  .movie-description p{font-size:12px;line-height:1.6}
-  .movie-free-note{font-size:10px;line-height:1.45;align-items:flex-start}
-  .movie-related{width:100%;padding:13px;border-radius:11px}
-  .movie-related-heading{margin-bottom:8px}
-  .movie-related-heading h2{font-size:17px}
-  .movie-related-item{grid-template-columns:112px minmax(0,1fr);gap:10px;padding:9px 0}
-  .movie-related-item img{width:112px;aspect-ratio:16/9}
-  .movie-related-item strong{font-size:12px}
-  .movie-related-item small{font-size:10px;line-height:1.4}
-}
-@media(max-width:360px){.movie-related-item{grid-template-columns:96px minmax(0,1fr)}.movie-related-item img{width:96px}}
+/* Watch page recommendation grouping */
+.movie-watch-recommendations{display:grid;gap:14px;min-width:0}
+.movie-watch-recommendations .movie-related{min-width:0}
+@media(max-width:700px){.movie-watch-recommendations{width:100%;gap:12px}.movie-watch-recommendations .movie-related{width:100%}}
