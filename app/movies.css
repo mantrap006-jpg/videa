@@ -121,3 +121,27 @@
 .movie-comment-meta time{color:#817b91;font-size:10px}
 .movie-comment-content p{margin:7px 0 0;color:#c4bfd1;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.movie-comments{padding:14px}.movie-comment-form-bottom{align-items:flex-start;flex-direction:column}.movie-comment-form-bottom button{width:100%}}
+
+
+/* Compact, consistent catalogue and series page introductions */
+.movies-page .movies-heading{padding:22px 0 18px}
+.movies-page .movies-heading h1{font-size:clamp(32px,4.2vw,52px);line-height:1.08;letter-spacing:-1.8px;margin:10px 0 8px}
+.movies-page .movies-heading>p{max-width:680px;font-size:13px;line-height:1.55;margin:0}
+.movies-page .movies-search{margin:17px 0 12px;max-width:680px}
+.movies-page .movies-genres{margin-top:13px}
+.movies-page .series-page-heading{padding:13px 0 22px}
+.movies-page .series-page-heading h1{font-size:clamp(27px,3.5vw,42px);line-height:1.12;letter-spacing:-1.1px;margin:8px 0}
+.movies-page .series-page-heading>p{font-size:13px;line-height:1.6;margin:0 0 9px}
+.movies-page .series-episode-heading{margin:18px 0 12px}
+@media(max-width:700px){
+ .movies-page .movies-heading{padding:10px 0 14px}
+ .movies-page .movies-heading h1{font-size:31px;letter-spacing:-1.1px;margin:8px 0 6px}
+ .movies-page .movies-heading>p{font-size:12px;line-height:1.5}
+ .movies-page .movies-search{margin:13px 0 10px}
+ .movies-page .movies-genres{gap:7px;margin-top:10px}
+ .movies-page .movies-genres a{padding:7px 10px;font-size:11px}
+ .movies-page .series-page-heading{padding:8px 0 18px}
+ .movies-page .series-page-heading h1{font-size:27px;letter-spacing:-.7px}
+ .movies-page .series-page-heading>p{font-size:12px}
+ .movies-page .series-episode-heading h2{font-size:18px}
+}
