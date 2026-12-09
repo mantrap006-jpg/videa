@@ -177,3 +177,11 @@
 .creator-mp4-upload small{font-size:11px;line-height:1.5;color:#a9a3bc}
 .offline-downloads-page .movie-card video{display:block;max-width:100%}
 @media(max-width:700px){.movie-watch-actions{justify-content:flex-start}.movie-save-button{min-height:34px;padding:7px 9px;font-size:10px}}
+
+
+/* Collapsible episode lists in Creator Studio library */
+.creator-series-fold-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 10px;border:1px solid #39334f;border-radius:8px;background:#171426;color:#c9bfff;font-size:11px;font-weight:800;cursor:pointer;transition:background .18s,border-color .18s}
+.creator-series-fold-toggle:hover{border-color:#7563ed;background:rgba(117,99,237,.12)}
+.creator-library-episodes{display:grid;gap:0;margin-top:8px;padding-left:10px;border-left:2px solid rgba(117,99,237,.22)}
+.creator-library-episodes .creator-episode-submission:first-child{border-top:0}
+@media(max-width:700px){.creator-series-fold-toggle{min-height:34px;padding:7px 9px}.creator-library-episodes{padding-left:7px}}
