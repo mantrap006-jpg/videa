@@ -62,7 +62,6 @@ export default async function WatchMoviePage({ params }) {
     inLanguage: movie.language || "Kinyarwanda",
     genre: movie.genre,
     publisher: { "@type": "Organization", name: "Videa", url: "https://videapro.site/" },
-    isFamilyFriendly: true,
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
