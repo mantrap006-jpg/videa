@@ -43,14 +43,14 @@ export default async function HomePage() {
     await connectDB();
     // Older submissions may not have every newer field. Treat anything not explicitly removed/rejected as visible; creator submissions are auto-published.
     [movies, seriesCatalogues] = await Promise.all([
-      Video.find({ active: { $ne: false }, status: { $nin: ["rejected", "removed"] }, contentType: { $ne: "episode" } })
+      Video.find({ active: { $ne: false },  $or: [{ status: "published" }, { status: { $exists: false } }], contentType: { $ne: "episode" } })
         .select("title description youtubeId genre releaseYear language")
         .sort({ createdAt: -1 }).limit(8).lean(),
-      Series.find({ active: { $ne: false }, status: { $ne: "removed" } })
+      Series.find({ active: { $ne: false }, status: { $in: ["ongoing", "completed"] } })
         .sort({ updatedAt: -1 }).limit(8).lean()
     ]);
     seriesCatalogues = await Promise.all(seriesCatalogues.map(async item => {
-      const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } })
+      const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", active: { $ne: false }, $or: [{ status: "published" }, { status: { $exists: false } }] })
         .sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).select("youtubeId").lean();
       const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } });
       return { ...item, _id: String(item._id), posterId: firstEpisode?.youtubeId || "", episodeCount };
