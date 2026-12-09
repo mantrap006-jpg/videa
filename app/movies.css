@@ -145,3 +145,23 @@
  .movies-page .series-page-heading>p{font-size:12px}
  .movies-page .series-episode-heading h2{font-size:18px}
 }
+
+
+/* Saved library and watch-page save action */
+.movie-watch-actions{display:flex;align-items:center;gap:9px;flex:none}
+.movie-save-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border:1px solid #494064;border-radius:9px;background:#171329;color:#ded7ff;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.movie-save-button:hover,.movie-save-button.is-saved{border-color:#7968e8;background:rgba(117,99,237,.16);color:#c8bdff}
+.movie-save-button:disabled{opacity:.6;cursor:wait}
+.library-info{display:flex;align-items:flex-start;gap:10px;margin:4px 0 22px;padding:13px 15px;border:1px solid rgba(117,99,237,.24);border-radius:11px;background:rgba(117,99,237,.08);color:#c2b9e8;font-size:12px;line-height:1.5}
+.library-info svg{flex:none;color:#a99aff}
+.library-error{margin:10px 0;color:#ff9daa;font-size:12px}
+.library-card-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
+.library-card-actions a,.library-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border:1px solid #3b3455;border-radius:8px;background:#19152a;color:#e5ddff;font-size:11px;font-weight:750;text-decoration:none;cursor:pointer}
+.library-card-actions a{background:#7563ed;border-color:#7563ed;color:#fff}
+.library-card-actions button{color:#c2bad6}
+.library-card-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){
+ .movie-watch-actions{gap:6px}
+ .movie-save-button{padding:8px 9px;font-size:10px}
+ .movie-watch-title-row{gap:8px}
+}
