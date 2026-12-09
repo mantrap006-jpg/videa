@@ -65,7 +65,6 @@ export default async function WatchMoviePage({ params }) {
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-    <div className="sr-only"><h1>{name}</h1><p>{description}</p><p>{movie.genre} · {movie.language} · {isEpisode ? "Rwandan series episode" : "Rwandan movie"}</p></div>
     <WatchMovieClient />
   </>;
 }
