@@ -52,7 +52,7 @@ export default async function HomePage() {
     seriesCatalogues = await Promise.all(seriesCatalogues.map(async item => {
       const firstEpisode = await Video.findOne({ series: item._id, contentType: "episode", active: { $ne: false }, $or: [{ status: "published" }, { status: { $exists: false } }] })
         .sort({ seasonNumber: 1, episodeNumber: 1, createdAt: 1 }).select("youtubeId").lean();
-      const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: { $ne: false }, status: { $nin: ["rejected", "removed"] } });
+      const episodeCount = await Video.countDocuments({ series: item._id, contentType: "episode", active: { $ne: false }, $or: [{ status: "published" }, { status: { $exists: false } }] });
       return { ...item, _id: String(item._id), posterId: firstEpisode?.youtubeId || "", episodeCount };
     }));
   } catch (error) { console.error("Homepage catalogue query failed:", error); }
