@@ -4703,3 +4703,25 @@ section, article, .card, .feature-card, .video-card, .library-card, .creator-pag
   .auth-page .auth-card button,
   .auth-page .auth-card .button { min-height: 40px; padding: 9px 12px; font-size: 13px; }
 }
+
+
+/* Center the mobile bottom-menu content within the screen */
+@media (max-width: 900px) {
+  .mobile-bottom-nav {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: stretch !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    padding-left: max(10px, env(safe-area-inset-left)) !important;
+    padding-right: max(10px, env(safe-area-inset-right)) !important;
+  }
+  .mobile-bottom-nav .mobile-nav-item {
+    flex: 0 1 104px !important;
+    max-width: 104px !important;
+  }
+  .admin-mobile-menu {
+    justify-content: center !important;
+  }
+}
