@@ -130,14 +130,15 @@ export default function CreatorClient() {
   }
 
   async function addEpisode(seriesId) {
-    setSeriesError(""); setSeriesMessage(""); setEpisodeSubmitting(true);
+    setSeriesError(""); setSeriesMessage("");
+    if (episodeFile && episodeFile.type !== "video/mp4") { setSeriesError("Choose an MP4 episode file."); return; }
+    if (episodeFile && episodeFile.size > 2 * 1024 * 1024 * 1024) { setSeriesError("MP4 files must be 2 GB or smaller."); return; }
+    setEpisodeSubmitting(true);
     try {
       const response = await fetch("/api/creator/series/" + seriesId + "/episodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(episodeForm) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add episode.");
       if (episodeFile) {
-        if (episodeFile.type !== "video/mp4") throw new Error("Choose an MP4 episode file.");
-        if (episodeFile.size > 2 * 1024 * 1024 * 1024) throw new Error("MP4 files must be 2 GB or smaller.");
         setSeriesMessage("Episode published. Uploading MP4 file…");
         await upload(episodeFile.name, episodeFile, {
           access: "private",
@@ -246,6 +247,8 @@ export default function CreatorClient() {
     event.preventDefault(); setError(""); setMessage("");
     if (!form.title.trim()) { setError("Retrieve the movie details from YouTube first."); return; }
     if (!form.rightsConfirmed) { setError("Confirm that you have permission to submit this movie."); return; }
+    if (movieFile && movieFile.type !== "video/mp4") { setError("Choose an MP4 movie file."); return; }
+    if (movieFile && movieFile.size > 2 * 1024 * 1024 * 1024) { setError("MP4 files must be 2 GB or smaller."); return; }
     setSubmitting(true);
     try {
       const response = await fetch("/api/creator/videos", {
@@ -255,8 +258,6 @@ export default function CreatorClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not submit movie.");
       if (movieFile) {
-        if (movieFile.type !== "video/mp4") throw new Error("Choose an MP4 video file.");
-        if (movieFile.size > 2 * 1024 * 1024 * 1024) throw new Error("MP4 files must be 2 GB or smaller.");
         setMessage("Movie published. Uploading MP4 file…");
         await upload(movieFile.name, movieFile, {
           access: "private",
