@@ -22,7 +22,7 @@ export default async function sitemap() {
       $or: [{ status: "published" }, { status: { $exists: false } }],
     };
     const [movies, series] = await Promise.all([
-      Video.find({ ...publicFilter, contentType: { $ne: "episode" } })
+      Video.find(publicFilter)
         .select("_id updatedAt createdAt")
         .sort({ updatedAt: -1 })
         .limit(5000)
