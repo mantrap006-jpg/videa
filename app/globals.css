@@ -4686,3 +4686,20 @@ section, article, .card, .feature-card, .video-card, .library-card, .creator-pag
     margin-top: 8px;
   }
 }
+
+
+/* Compact mobile sign-in card */
+@media (max-width: 700px) {
+  .auth-page { padding: 10px 14px 22px !important; }
+  .auth-page .auth-shell { max-width: 350px !important; width: 100%; margin-inline: auto; }
+  .auth-page .auth-card { max-width: 350px; margin: 0 auto; padding: 14px 13px !important; border-radius: 14px; }
+  .auth-page .auth-card h1,
+  .auth-page .auth-card h2,
+  .auth-page .auth-card h3 { font-size: 20px !important; line-height: 1.2; margin-top: 4px; margin-bottom: 8px; }
+  .auth-page .auth-card p { font-size: 12px; line-height: 1.45; margin-top: 6px; margin-bottom: 9px; }
+  .auth-page .auth-card label { font-size: 11px; }
+  .auth-page .auth-card input,
+  .auth-page .auth-card select { min-height: 40px; padding: 9px 10px; font-size: 16px; margin: 5px 0 9px; }
+  .auth-page .auth-card button,
+  .auth-page .auth-card .button { min-height: 40px; padding: 9px 12px; font-size: 13px; }
+}
