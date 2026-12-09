@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { upload } from "@vercel/blob/client";
 import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus, Play, Check, RotateCcw } from "lucide-react";
 
 const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
@@ -9,6 +10,8 @@ const statusLabel = { pending: "Under review", published: "Published", rejected:
 export default function CreatorClient() {
   const [uploadType, setUploadType] = useState("movie");
   const [movieStep, setMovieStep] = useState(1);
+  const [movieFile, setMovieFile] = useState(null);
+  const [fileUploadProgress, setFileUploadProgress] = useState(0);
   const [seriesForm, setSeriesForm] = useState({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
   const [seriesList, setSeriesList] = useState([]);
   const [seriesSaving, setSeriesSaving] = useState(false);
@@ -234,8 +237,23 @@ export default function CreatorClient() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not submit movie.");
-      setMessage(data.message || "Movie published successfully.");
+      if (movieFile) {
+        if (movieFile.type !== "video/mp4") throw new Error("Choose an MP4 video file.");
+        if (movieFile.size > 2 * 1024 * 1024 * 1024) throw new Error("MP4 files must be 2 GB or smaller.");
+        setMessage("Movie published. Uploading MP4 file…");
+        await upload(movieFile.name, movieFile, {
+          access: "private",
+          handleUploadUrl: "/api/creator/video-file",
+          clientPayload: JSON.stringify({ videoId: data.video._id }),
+          onUploadProgress: (progress) => setFileUploadProgress(Math.round(progress.percentage))
+        });
+        setMessage("Movie published with its private MP4 file. Viewers can now download it for offline playback.");
+      } else {
+        setMessage(data.message || "Movie published successfully.");
+      }
       setForm({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
+      setMovieFile(null);
+      setFileUploadProgress(0);
       setMovieStep(1);
       await loadMovies();
     } catch (e) { setError(e.message); }
@@ -265,7 +283,7 @@ export default function CreatorClient() {
       <div className="creator-grid">
         {uploadType === "movie" ? <form onSubmit={submitMovie} className="card creator-form">
           <div className="eyebrow"><Film size={15} /> NEW MOVIE</div>
-          <h2>Publish a YouTube movie</h2>
+          <h2>Publish a movie</h2>
           <div className="creator-wizard-progress" aria-label="Movie publishing steps">
             <span className={movieStep === 1 ? "active" : "complete"}><b>1</b> Video link</span>
             <i />
@@ -307,6 +325,12 @@ export default function CreatorClient() {
             <input type="checkbox" checked={form.rightsConfirmed} onChange={e => setForm({ ...form, rightsConfirmed: e.target.checked })}/>
             I own this movie or have permission from the rights holder to submit and promote it on Videa.
           </label>
+          <label className="creator-mp4-upload">
+            Optional MP4 movie file
+            <input type="file" accept="video/mp4,.mp4" onChange={e => setMovieFile(e.target.files?.[0] || null)} />
+            <small>Upload an MP4 you own or are authorized to distribute. Maximum 2 GB. This enables Videa playback and offline downloads. YouTube link remains available as a fallback.</small>
+          </label>
+          {submitting && movieFile && fileUploadProgress > 0 && <p className="muted" role="status">Uploading MP4: {fileUploadProgress}%</p>}
           <button className="button creator-submit-button" type="submit" disabled={submitting || !form.rightsConfirmed}>
             <Send size={16}/> {submitting ? "Publishing..." : "Publish movie"}
           </button>
