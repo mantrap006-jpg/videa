@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus, Play, Check, RotateCcw } from "lucide-react";
+import { Clapperboard, Film, Search, Send, Clock3, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Save, X, ListPlus, Plus, Play, Check, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 
 const genres = ["Drama", "Comedy", "Romance", "Action", "Thriller", "Horror", "Documentary", "Historical", "Family", "Short Film"];
 const statusLabel = { pending: "Under review", published: "Published", rejected: "Needs changes", removed: "Removed" };
@@ -14,6 +14,7 @@ export default function CreatorClient() {
   const [fileUploadProgress, setFileUploadProgress] = useState(0);
   const [seriesForm, setSeriesForm] = useState({ title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "" });
   const [seriesList, setSeriesList] = useState([]);
+  const [expandedSeriesIds, setExpandedSeriesIds] = useState([]);
   const [seriesSaving, setSeriesSaving] = useState(false);
   const [seriesError, setSeriesError] = useState("");
   const [seriesMessage, setSeriesMessage] = useState("");
@@ -95,6 +96,10 @@ export default function CreatorClient() {
     finally { setDeletingId(""); }
   }
 
+
+  function toggleLibrarySeries(seriesId) {
+    setExpandedSeriesIds(current => current.includes(seriesId) ? current.filter(id => id !== seriesId) : [...current, seriesId]);
+  }
 
   async function loadSeries() {
     try {
@@ -411,12 +416,13 @@ export default function CreatorClient() {
                   <strong>{series.title}</strong>
                   <small>{series.genre || "Drama"} · {series.language || "Kinyarwanda"} · {series.status === "completed" ? "Completed" : "Ongoing"}</small>
                   <small>{episodes.length} {episodes.length === 1 ? "episode" : "episodes"} · Automatic series playlist</small>
-                  {episodes.map(episode => <div className="creator-episode-submission" key={episode._id}>
+                  <button type="button" className="creator-series-fold-toggle" onClick={() => toggleLibrarySeries(series._id)} aria-expanded={expandedSeriesIds.includes(series._id)} aria-controls={"creator-library-episodes-" + series._id}>{expandedSeriesIds.includes(series._id) ? <><ChevronUp size={14}/> Hide episodes</> : <><ChevronDown size={14}/> Show episodes</>}</button>
+                  {expandedSeriesIds.includes(series._id) && <div className="creator-library-episodes" id={"creator-library-episodes-" + series._id}>{episodes.map(episode => <div className="creator-episode-submission" key={episode._id}>
                     <span>S{String(episode.seasonNumber || 1).padStart(2,"0")} · EP{String(episode.episodeNumber || 1).padStart(2,"0")}</span>
                     <strong>{episode.title}</strong>
                     <small>{statusLabel[episode.status] || "Published"}</small>
                     {episode.youtubeId && <a className="creator-episode-watch" href={"https://www.youtube.com/watch?v=" + episode.youtubeId} target="_blank" rel="noreferrer" aria-label={"Watch " + episode.title}><Play size={12}/> Watch</a>}
-                  </div>)}
+                  </div>)}</div>}
                 </div>
                 <div className="creator-submission-actions creator-library-series-actions">
                   <span className="creator-status creator-status-published"><CheckCircle2 size={14}/> Series catalogue</span>
