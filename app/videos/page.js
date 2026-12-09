@@ -6,11 +6,31 @@ import Link from "next/link";
 import { Search, Film, Play, Clapperboard, Tv } from "lucide-react";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Rwandan Movies & Series | Videa",
-  description: "Discover Rwandan movies and Kinyarwanda series on Videa. Browse free films and episodes.",
-  alternates: { canonical: "/videos" }
-};
+export async function generateMetadata({ searchParams }) {
+  const params = await searchParams;
+  const hasFilters = Boolean(params?.q || params?.genre || params?.page);
+  return {
+    title: "Rwandan Movies & Kinyarwanda Series | Videa",
+    description: "Explore Rwandan movies, Kinyarwanda films and series from local creators. Discover free Rwandan cinema on Videa.",
+    keywords: ["Rwandan movies", "Kinyarwanda movies", "Rwandan series", "Rwanda films online", "Rwandan cinema"],
+    alternates: { canonical: "/videos" },
+    openGraph: {
+      type: "website",
+      url: "https://videapro.site/videos",
+      siteName: "Videa",
+      title: "Rwandan Movies & Kinyarwanda Series | Videa",
+      description: "Explore Rwandan movies, Kinyarwanda films and series from local creators."
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Rwandan Movies & Kinyarwanda Series | Videa",
+      description: "Discover Rwandan cinema and Kinyarwanda stories on Videa."
+    },
+    robots: hasFilters
+      ? { index: false, follow: true }
+      : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
+  };
+}
 
 export default async function VideosPage({ searchParams }) {
   await connectDB();
@@ -23,11 +43,11 @@ export default async function VideosPage({ searchParams }) {
   const seriesFilter = { active: { $ne: false }, status: { $ne: "removed" } };
   if (q) {
     const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    movieFilter.$and.push({ $or: [
+    movieFilter.$and = [{ $or: [
       { title: { $regex: safe, $options: "i" } },
       { description: { $regex: safe, $options: "i" } },
       { channelTitle: { $regex: safe, $options: "i" } }
-    ] });
+    ] }];
     seriesFilter.$or = [{ title: { $regex: safe, $options: "i" } }, { description: { $regex: safe, $options: "i" } }];
   }
   if (genre) { movieFilter.genre = genre; seriesFilter.genre = genre; }
@@ -46,7 +66,29 @@ export default async function VideosPage({ searchParams }) {
   }));
   const genres = [...new Set([...movieGenres, ...seriesGenres].filter(Boolean))].sort();
   const total = movieTotal + seriesTotal;
+  const collectionSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Rwandan Movies & Kinyarwanda Series on Videa",
+    description: "Explore Rwandan movies, Kinyarwanda films and series from local creators.",
+    url: "https://videapro.site/videos",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: total,
+      itemListElement: [
+        ...seriesCards.slice(0, 12).map((item, index) => ({
+          "@type": "ListItem", position: index + 1,
+          item: { "@type": "TVSeries", name: item.title, url: "https://videapro.site/series/" + item._id }
+        })),
+        ...movies.slice(0, 12).map((item, index) => ({
+          "@type": "ListItem", position: seriesCards.slice(0, 12).length + index + 1,
+          item: { "@type": "Movie", name: item.title, url: "https://videapro.site/watch/" + item._id }
+        }))
+      ]
+    }
+  };
   return <main className="movies-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema).replace(/</g, "\\u003c") }} />
     <header className="movies-heading">
       <span className="movies-eyebrow"><Clapperboard size={15}/> RWANDAN CINEMA ON VIDEA</span>
       <h1>Stories worth <span>watching.</span></h1>
