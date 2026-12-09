@@ -243,6 +243,7 @@ export default function CreatorClient() {
         setMessage("Movie published. Uploading MP4 file…");
         await upload(movieFile.name, movieFile, {
           access: "private",
+          multipart: true,
           handleUploadUrl: "/api/creator/video-file",
           clientPayload: JSON.stringify({ videoId: data.video._id }),
           onUploadProgress: (progress) => setFileUploadProgress(Math.round(progress.percentage))
