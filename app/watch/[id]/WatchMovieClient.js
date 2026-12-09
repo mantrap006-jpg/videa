@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import CommentsSection from "./CommentsSection";
-import { ArrowLeft, Bookmark, BookmarkCheck, Clapperboard, Play } from "lucide-react";
+import { getOfflineMovie, saveOfflineMovie } from "@/app/lib/offline-movies";
+import { ArrowLeft, Bookmark, BookmarkCheck, Clapperboard, Play, Download, CheckCircle2 } from "lucide-react";
 
 export default function WatchMovieClient() {
   const { id } = useParams();
@@ -19,6 +20,10 @@ export default function WatchMovieClient() {
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  const [offlineUrl, setOfflineUrl] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +44,33 @@ export default function WatchMovieClient() {
     load();
     return () => { cancelled = true; };
   }, [id, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = "";
+    getOfflineMovie(id).then(item => {
+      if (!cancelled && item?.blob) {
+        objectUrl = URL.createObjectURL(item.blob);
+        setOfflineUrl(objectUrl);
+        setDownloaded(true);
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [id]);
+
+  async function downloadForOffline() {
+    if (!movie?.hasOfflineFile) return;
+    setDownloading(true); setDownloadError("");
+    try {
+      const response = await fetch("/api/videos/" + encodeURIComponent(id) + "/stream", { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not download this movie. Please try again.");
+      const blob = await response.blob();
+      await saveOfflineMovie({ id, title: movie.title, genre: movie.genre, thumbnail: "https://img.youtube.com/vi/" + movie.youtubeId + "/hqdefault.jpg" }, blob);
+      setDownloaded(true);
+      setOfflineUrl(URL.createObjectURL(blob));
+    } catch (e) { setDownloadError(e.message); }
+    finally { setDownloading(false); }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -96,19 +128,19 @@ export default function WatchMovieClient() {
     <div className="movie-watch-layout">
       <section className="movie-watch-main">
         <div className="movie-player-shell">
-          <iframe
+          {movie.hasOfflineFile ? <video src={offlineUrl || ("/api/videos/"+encodeURIComponent(id)+"/stream")} controls playsInline preload="metadata" /> : <iframe
             src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(movie.youtubeId)+"?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1"}
             title={movie.title+" — watch on Videa"}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
-          />
+          />}
         </div>
-        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><span className="movie-free movie-free-large">FREE</span></div></div>
-        {saveError && <p className="library-error" role="alert">{saveError}</p>}</div>
+        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button>{movie.hasOfflineFile && <button type="button" className={"movie-save-button"+(downloaded?" is-saved":"")} onClick={downloadForOffline} disabled={downloading}>{downloaded?<CheckCircle2 size={15}/>:<Download size={15}/>} {downloading?"Downloading…":downloaded?"Downloaded":"Download"}</button>}<span className="movie-free movie-free-large">FREE</span></div>
+        {saveError && <p className="library-error" role="alert">{saveError}</p>}{downloadError && <p className="library-error" role="alert">{downloadError}</p>}</div>
         {saveError && <p className="library-error" role="alert">{saveError}</p>}
         <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
-        <div className="movie-free-note"><Play size={16}/> Free movie streaming for registered Videa members. Playback is provided by YouTube's embedded player.</div>
+        <div className="movie-free-note"><Play size={16}/> {movie.hasOfflineFile ? (offlineUrl ? "Playing your saved offline copy in Videa." : "This movie is hosted securely by Videa and can be saved for offline playback.") : "Playback is provided by YouTube. Offline downloads are unavailable for YouTube-only titles."}</div>
         <CommentsSection videoId={id} />
       </section>
       <aside className="movie-watch-recommendations">
