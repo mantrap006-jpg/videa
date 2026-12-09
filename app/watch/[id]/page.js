@@ -1,88 +1,73 @@
-"use client";
+import mongoose from "mongoose";
+import { notFound } from "next/navigation";
+import Video from "@/models/Video";
+import Series from "@/models/Series";
+import { connectDB } from "@/lib/mongodb";
+import WatchMovieClient from "./WatchMovieClient";
 
-import "../../movies.css";
+export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import CommentsSection from "./CommentsSection";
-import { ArrowLeft, Clapperboard, Play, Share2 } from "lucide-react";
+async function getPublicMovie(id) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  await connectDB();
+  return Video.findOne({
+    _id: id,
+    active: { $ne: false },
+    $or: [{ status: "published" }, { status: { $exists: false } }],
+  }).select("title description youtubeId genre language releaseYear durationSeconds createdAt updatedAt contentType series seasonNumber episodeNumber episodeTitle").lean();
+}
 
-export default function WatchMoviePage() {
-  const { id } = useParams();
-  const router = useRouter();
-  const [movie, setMovie] = useState(null);
-  const [relatedEpisodes, setRelatedEpisodes] = useState([]);
-  const [relatedMovies, setRelatedMovies] = useState([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(false);
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  try {
+    const movie = await getPublicMovie(id);
+    if (!movie) return { title: "Movie not found | Videa", robots: { index: false, follow: true } };
+    const isEpisode = movie.contentType === "episode";
+    const pageTitle = isEpisode
+      ? `${movie.episodeTitle || movie.title} — Rwandan Series Episode | Videa`
+      : `${movie.title} — Rwandan Movie | Videa`;
+    const description = (movie.description || `Watch ${movie.title}, a ${movie.language || "Kinyarwanda"} ${isEpisode ? "series episode" : "Rwandan movie"} on Videa. Discover Rwandan cinema and local stories.`).replace(/\\s+/g, " ").slice(0, 300);
+    const image = `https://img.youtube.com/vi/${movie.youtubeId}/hqdefault.jpg`;
+    return {
+      title: pageTitle,
+      description,
+      keywords: [movie.title, "Rwandan movies", "Kinyarwanda films", "Rwandan cinema", movie.genre, movie.language].filter(Boolean),
+      alternates: { canonical: `/watch/${id}` },
+      openGraph: { type: "video.movie", url: `https://videapro.site/watch/${id}`, title: pageTitle, description, siteName: "Videa", images: [{ url: image, width: 480, height: 360, alt: `${movie.title} poster` }] },
+      twitter: { card: "summary_large_image", title: pageTitle, description, images: [image] },
+      robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-video-preview": -1 } },
+    };
+  } catch {
+    return { title: "Rwandan Movies | Videa" };
+  }
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const response = await fetch("/api/videos/"+encodeURIComponent(id), { cache: "no-store" });
-        const data = await response.json();
-        if (response.status === 401) {
-          const next = encodeURIComponent(window.location.pathname);
-          router.replace("/auth?mode=login&next="+next);
-          return;
-        }
-        if (!response.ok) throw new Error(data.error || "Movie unavailable.");
-        if (!cancelled) setMovie(data.movie);
-      } catch (e) { if (!cancelled) setError(e.message); }
-      finally { if (!cancelled) setLoading(false); }
-    }
-    load();
-    return () => { cancelled = true; };
-  }, [id, router]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/watch-playlist?current="+encodeURIComponent(id), { cache: "no-store" })
-      .then(r=>r.ok?r.json():Promise.reject(new Error("Unavailable")))
-      .then(data=>{
-        if (!cancelled) {
-          setRelatedEpisodes(data.episodes || []);
-          setRelatedMovies((data.movies || []).filter(item=>item._id!==id));
-        }
-      })
-      .catch(()=>{});
-    return ()=>{cancelled=true;};
-  }, [id]);
-
-  if (loading) return <main className="movie-watch-page"><div className="movie-watch-loading">Loading movie…</div></main>;
-  if (error || !movie) return <main className="movie-watch-page"><Link href="/videos" className="movie-back"><ArrowLeft size={17}/> Back to movies</Link><div className="movies-empty"><Clapperboard size={34}/><h2>Movie unavailable</h2><p>{error || "This movie could not be found."}</p><Link href="/videos">Browse movies</Link></div></main>;
-
-  const description = movie.description || "Enjoy this movie on Videa.";
+export default async function WatchMoviePage({ params }) {
+  const { id } = await params;
+  const movie = await getPublicMovie(id);
+  if (!movie) notFound();
   const isEpisode = movie.contentType === "episode";
-  return <main className="movie-watch-page">
-    <Link href="/videos" className="movie-back"><ArrowLeft size={17}/> All movies</Link>
-    <div className="movie-watch-layout">
-      <section className="movie-watch-main">
-        <div className="movie-player-shell">
-          <iframe
-            src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(movie.youtubeId)+"?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1"}
-            title={movie.title+" — watch on Videa"}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        </div>
-        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><span className="movie-free movie-free-large">FREE</span></div>
-        <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
-        <div className="movie-free-note"><Play size={16}/> Free movie streaming for registered Videa members. Playback is provided by YouTube's embedded player.</div>
-        <CommentsSection videoId={id} />
-      </section>
-      <aside className="movie-watch-recommendations">
-        {isEpisode && <section className="movie-related"><div className="movie-related-heading"><h2>More episodes</h2><Link href={movie.series ? "/series/"+movie.series.id : "/videos"}>See all</Link></div>
-          {relatedEpisodes.length ? relatedEpisodes.map(item=><Link href={"/watch/"+item._id} className="movie-related-item" key={item._id}><img src={item.thumbnail} alt=""/><span><strong>{item.title}</strong><small>{"S"+String(item.seasonNumber || 1).padStart(2,"0")+" · EP"+String(item.episodeNumber || 1).padStart(2,"0")}</small></span></Link>) : <p className="movie-related-empty">No other published episodes yet.</p>}
-        </section>}
-        <section className="movie-related"><div className="movie-related-heading"><h2>More movies</h2><Link href="/videos">See all</Link></div>
-          {relatedMovies.length ? relatedMovies.map(item=><Link href={"/watch/"+item._id} className="movie-related-item" key={item._id}><img src={item.thumbnail} alt=""/><span><strong>{item.title}</strong><small>{item.genre+" · "+item.channelTitle}</small></span></Link>) : <p className="movie-related-empty">More movies will appear here.</p>}
-        </section>
-      </aside>
-    </div>
-  </main>;
+  const name = movie.episodeTitle || movie.title;
+  const description = movie.description || `Watch ${name} on Videa.`;
+  const thumbnail = `https://img.youtube.com/vi/${movie.youtubeId}/hqdefault.jpg`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name,
+    description,
+    thumbnailUrl: [thumbnail],
+    uploadDate: (movie.createdAt || movie.updatedAt || new Date()).toISOString(),
+    duration: movie.durationSeconds > 0 ? `PT${Math.floor(movie.durationSeconds / 3600)}H${Math.floor((movie.durationSeconds % 3600) / 60)}M${movie.durationSeconds % 60}S` : undefined,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${movie.youtubeId}`,
+    url: `https://videapro.site/watch/${id}`,
+    inLanguage: movie.language || "Kinyarwanda",
+    genre: movie.genre,
+    publisher: { "@type": "Organization", name: "Videa", url: "https://videapro.site/" },
+    isFamilyFriendly: true,
+  };
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+    <div className="sr-only"><h1>{name}</h1><p>{description}</p><p>{movie.genre} · {movie.language} · {isEpisode ? "Rwandan series episode" : "Rwandan movie"}</p></div>
+    <WatchMovieClient />
+  </>;
 }
