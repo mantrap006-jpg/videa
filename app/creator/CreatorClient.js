@@ -21,6 +21,8 @@ export default function CreatorClient() {
   const [episodeForm, setEpisodeForm] = useState({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false });
   const [episodeLookup, setEpisodeLookup] = useState(false);
   const [episodeSubmitting, setEpisodeSubmitting] = useState(false);
+  const [episodeFile, setEpisodeFile] = useState(null);
+  const [episodeFileProgress, setEpisodeFileProgress] = useState(0);
   const [form, setForm] = useState({ youtubeUrl: "", title: "", description: "", genre: "Drama", language: "Kinyarwanda", releaseYear: "", rightsConfirmed: false });
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -133,8 +135,23 @@ export default function CreatorClient() {
       const response = await fetch("/api/creator/series/" + seriesId + "/episodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(episodeForm) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add episode.");
-      setSeriesMessage(data.message || "Episode added.");
+      if (episodeFile) {
+        if (episodeFile.type !== "video/mp4") throw new Error("Choose an MP4 episode file.");
+        if (episodeFile.size > 2 * 1024 * 1024 * 1024) throw new Error("MP4 files must be 2 GB or smaller.");
+        setSeriesMessage("Episode published. Uploading MP4 file…");
+        await upload(episodeFile.name, episodeFile, {
+          access: "private",
+          multipart: true,
+          handleUploadUrl: "/api/creator/video-file",
+          clientPayload: JSON.stringify({ videoId: data.episode._id }),
+          onUploadProgress: progress => setEpisodeFileProgress(Math.round(progress.percentage))
+        });
+        setSeriesMessage("Episode published with its private MP4 file. Viewers can download it for offline playback.");
+      } else {
+        setSeriesMessage(data.message || "Episode added.");
+      }
       setEpisodeForm({ youtubeUrl: "", seasonNumber: "1", rightsConfirmed: false });
+      setEpisodeFile(null); setEpisodeFileProgress(0);
       setAddingEpisodeTo(""); await loadMovies(); await loadSeries();
     } catch (e) { setSeriesError(e.message); } finally { setEpisodeSubmitting(false); }
   }
@@ -368,6 +385,8 @@ export default function CreatorClient() {
               {addingEpisodeTo === series._id && <div className="creator-episode-form">
                 <div className="creator-episode-heading"><div className="creator-episode-icon"><Film size={18}/></div><div><span className="eyebrow">NEW EPISODE</span><h4>Add episode to {series.title}</h4><p>Verify the YouTube video, then publish it to this series.</p></div></div>
                 <label>YouTube episode URL<input type="url" required value={episodeForm.youtubeUrl} onChange={e=>setEpisodeForm({...episodeForm,youtubeUrl:e.target.value})} placeholder="https://www.youtube.com/watch?v=..."/></label>
+                <label className="creator-mp4-upload">Optional MP4 episode file<input type="file" accept="video/mp4,.mp4" onChange={e=>setEpisodeFile(e.target.files?.[0] || null)}/><small>Optional: add an MP4 you own or are authorized to distribute. Maximum 2 GB. It enables Videa playback and offline downloads.</small></label>
+                {episodeSubmitting && episodeFile && episodeFileProgress > 0 && <p className="muted">Uploading MP4: {episodeFileProgress}%</p>}
                 <div className="creator-form-row"><label>Season number<input type="number" min="1" max="100" value={episodeForm.seasonNumber} onChange={e=>setEpisodeForm({...episodeForm,seasonNumber:e.target.value})}/></label><button type="button" className="button button-secondary creator-check-episode" onClick={lookupEpisode} disabled={episodeLookup || !episodeForm.youtubeUrl.trim()}><Search size={14}/>{episodeLookup ? "Checking..." : "Check YouTube video"}</button></div>
                 <label className="creator-rights-confirm"><input type="checkbox" checked={episodeForm.rightsConfirmed} onChange={e=>setEpisodeForm({...episodeForm,rightsConfirmed:e.target.checked})}/> I own this episode or have permission from the rights holder.</label>
                 <div className="creator-row-actions"><button type="button" className="button" onClick={()=>addEpisode(series._id)} disabled={episodeSubmitting || !episodeForm.rightsConfirmed || !episodeForm.youtubeUrl.trim()}>{episodeSubmitting ? "Adding..." : "Publish episode"}</button><button type="button" className="button button-secondary" onClick={()=>setAddingEpisodeTo("")}>Cancel</button></div>
