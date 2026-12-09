@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import CommentsSection from "./CommentsSection";
-import { ArrowLeft, Clapperboard, Play } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Clapperboard, Play } from "lucide-react";
 
 export default function WatchMovieClient() {
   const { id } = useParams();
@@ -15,7 +15,7 @@ export default function WatchMovieClient() {
   const [relatedMovies, setRelatedMovies] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false);\n  const [isSaved, setIsSaved] = useState(false);\n  const [saving, setSaving] = useState(false);\n  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +69,7 @@ export default function WatchMovieClient() {
             allowFullScreen
           />
         </div>
-        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><span className="movie-free movie-free-large">FREE</span></div>
+        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><span className="movie-free movie-free-large">FREE</span></div></div>\n        {saveError && <p className="library-error" role="alert">{saveError}</p>}
         <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
         <div className="movie-free-note"><Play size={16}/> Free movie streaming for registered Videa members. Playback is provided by YouTube's embedded player.</div>
         <CommentsSection videoId={id} />
