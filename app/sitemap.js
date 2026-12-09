@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import Video from "@/models/Video";
 import Series from "@/models/Series";
 import { connectDB } from "@/lib/mongodb";
