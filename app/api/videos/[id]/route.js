@@ -17,7 +17,7 @@ export async function GET(request, { params }) {
     const movie = await Video.findOne({
       _id: id, active: true,
       $or: [{ status: "published" }, { status: { $exists: false } }]
-    }).select("title description youtubeId channelTitle channelId durationSeconds genre language releaseYear creator contentType series seasonNumber episodeNumber episodeTitle").lean();
+    }).select("title description youtubeId channelTitle channelId durationSeconds genre language releaseYear creator contentType series seasonNumber episodeNumber episodeTitle filePath fileSize fileContentType").lean();
     if (!movie) return NextResponse.json({ error: "This movie is not available." }, { status: 404 });
     const series = movie.series ? await Series.findById(movie.series).select("title status").lean() : null;
     return NextResponse.json({ movie: {
@@ -30,6 +30,8 @@ export async function GET(request, { params }) {
       seasonNumber: movie.seasonNumber || null,
       episodeNumber: movie.episodeNumber || null,
       episodeTitle: movie.episodeTitle || "",
+      hasOfflineFile: Boolean(movie.filePath),
+      fileSize: movie.fileSize || 0,
       series: series ? { id: String(movie.series), title: series.title, status: series.status } : null
     } });
   } catch (error) {
