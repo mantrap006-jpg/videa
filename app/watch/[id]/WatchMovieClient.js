@@ -15,7 +15,13 @@ export default function WatchMovieClient() {
   const [relatedMovies, setRelatedMovies] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(false);\n  const [isSaved, setIsSaved] = useState(false);\n  const [saving, setSaving] = useState(false);\n  const [saveError, setSaveError] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +42,38 @@ export default function WatchMovieClient() {
     load();
     return () => { cancelled = true; };
   }, [id, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/library", { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (!cancelled && data) setIsSaved((data.items || []).some(item => item.id === id)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [id]);
+
+  async function toggleSaved() {
+    setSaving(true);
+    setSaveError("");
+    try {
+      const response = await fetch("/api/library", {
+        method: isSaved ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoId: id })
+      });
+      const data = await response.json();
+      if (response.status === 401) {
+        window.location.href = "/auth?mode=login&next=" + encodeURIComponent(window.location.pathname);
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "Could not update your library.");
+      setIsSaved(Boolean(data.saved));
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +107,9 @@ export default function WatchMovieClient() {
             allowFullScreen
           />
         </div>
-        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><span className="movie-free movie-free-large">FREE</span></div></div>\n        {saveError && <p className="library-error" role="alert">{saveError}</p>}
+        <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><span className="movie-free movie-free-large">FREE</span></div></div>
+        {saveError && <p className="library-error" role="alert">{saveError}</p>}</div>
+        {saveError && <p className="library-error" role="alert">{saveError}</p>}
         <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
         <div className="movie-free-note"><Play size={16}/> Free movie streaming for registered Videa members. Playback is provided by YouTube's embedded player.</div>
         <CommentsSection videoId={id} />
