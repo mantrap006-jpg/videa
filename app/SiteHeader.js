@@ -32,7 +32,6 @@ export default function SiteHeader({ user }) {
       </Navigation>
     </header>
     {user && <nav className={"mobile-bottom-nav"+(user.role==="creator"?" creator-bottom-nav":"")} aria-label="Mobile navigation">
-      <a href="/news" className={isActive("/news")?"mobile-nav-item active":"mobile-nav-item"}><Bell {...mobileIconProps}/><span>News</span></a>
       <a href="/videos" className={isActive("/videos")?"mobile-nav-item active":"mobile-nav-item"}><Video {...mobileIconProps}/><span>Movies</span></a>
       {user.role==="creator"&&<a href="/creator" className={isActive("/creator")?"mobile-nav-item active":"mobile-nav-item"}><Clapperboard {...mobileIconProps}/><span>Studio</span></a>}
       {user.role==="admin"&&<a href="/admin" className={isActive("/admin")?"mobile-nav-item active":"mobile-nav-item"}><ShieldCheck {...mobileIconProps}/><span>Admin</span></a>}
