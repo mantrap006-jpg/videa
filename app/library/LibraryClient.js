@@ -1,5 +1,7 @@
 "use client";
 
+import "../movies.css";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bookmark, Clapperboard, Film, Play, Trash2 } from "lucide-react";
