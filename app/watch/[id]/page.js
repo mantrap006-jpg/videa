@@ -25,7 +25,7 @@ export async function generateMetadata({ params }) {
     const pageTitle = isEpisode
       ? `${movie.episodeTitle || movie.title} — Rwandan Series Episode | Videa`
       : `${movie.title} — Rwandan Movie | Videa`;
-    const description = (movie.description || `Watch ${movie.title}, a ${movie.language || "Kinyarwanda"} ${isEpisode ? "series episode" : "Rwandan movie"} on Videa. Discover Rwandan cinema and local stories.`).replace(/\\s+/g, " ").slice(0, 300);
+    const description = (movie.description || `Watch ${movie.title}, a ${movie.language || "Kinyarwanda"} ${isEpisode ? "series episode" : "Rwandan movie"} on Videa. Discover Rwandan cinema and local stories.`).replace(/\s+/g, " ").slice(0, 300);
     const image = `https://img.youtube.com/vi/${movie.youtubeId}/hqdefault.jpg`;
     return {
       title: pageTitle,
