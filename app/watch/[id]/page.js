@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import { notFound } from "next/navigation";
 import Video from "@/models/Video";
-import Series from "@/models/Series";
 import { connectDB } from "@/lib/mongodb";
 import WatchMovieClient from "./WatchMovieClient";
 
