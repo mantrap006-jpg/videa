@@ -96,19 +96,19 @@ export default function WatchMovieClient() {
     <div className="movie-watch-layout">
       <section className="movie-watch-main">
         <div className="movie-player-shell">
-          {movie.hasOfflineFile ? <video src={"/api/videos/"+encodeURIComponent(id)+"/stream"} controls playsInline preload="metadata" /> : <iframe
+          <iframe
             src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(movie.youtubeId)+"?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1"}
             title={movie.title+" — watch on Videa"}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
-          />}
+          />
         </div>
         <div className="movie-watch-title-row"><div><span className="movies-eyebrow"><Clapperboard size={14}/> {isEpisode ? "VIDEA SERIES EPISODE" : "VIDEA MOVIE"}</span><h1>{movie.title}</h1><div className="movie-watch-meta">{movie.genre} · {movie.language}{movie.releaseYear ? " · "+movie.releaseYear : ""}{movie.channelTitle ? " · "+movie.channelTitle : ""}{isEpisode && movie.series ? " · Season "+movie.seasonNumber+" · Episode "+movie.episodeNumber : ""}</div>{movie.series && <Link className="movie-back" href={"/series/"+movie.series.id}>View {movie.series.title} episodes</Link>}</div><div className="movie-watch-actions"><button type="button" className={"movie-save-button"+(isSaved?" is-saved":"")} onClick={toggleSaved} disabled={saving}>{isSaved?<BookmarkCheck size={15}/>:<Bookmark size={15}/>} {saving?"Saving…":isSaved?"Saved":"Save"}</button><span className="movie-free movie-free-large">FREE</span></div>
         {saveError && <p className="library-error" role="alert">{saveError}</p>}</div>
         {saveError && <p className="library-error" role="alert">{saveError}</p>}
         <div className="movie-description"><p className={expanded?"":"movie-description-clamped"}>{description}</p>{description.length>220&&<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Show less":"Read more"}</button>}</div>
-        <div className="movie-free-note"><Play size={16}/> {movie.hasOfflineFile ? "This movie is hosted securely by Videa and streams directly in the player." : "Playback is provided by YouTube."}</div>
+        <div className="movie-free-note"><Play size={16}/> Playback is provided by YouTube.</div>
         <CommentsSection videoId={id} />
       </section>
       <aside className="movie-watch-recommendations">
