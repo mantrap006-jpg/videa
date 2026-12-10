@@ -4,6 +4,10 @@ import { useEffect } from "react";
 
 export default function PWARegister() {
   useEffect(() => {
+    try { if (typeof indexedDB !== "undefined") indexedDB.deleteDatabase("videa-offline-library"); } catch {}
+  }, []);
+
+  useEffect(() => {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
 
     let disposed = false;
