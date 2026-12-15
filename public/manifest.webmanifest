@@ -1,23 +1,17 @@
 {
   "id": "/",
-  "name": "Videa — Watch & Earn",
+  "name": "Videa — Rwandan Movies & Cinema",
   "short_name": "Videa",
-  "description": "Watch approved videos and earn points.",
+  "description": "Watch Rwandan movies and Kinyarwanda films for free on Videa.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#070b16",
+  "background_color": "#07040d",
   "theme_color": "#17052a",
   "orientation": "any",
   "prefer_related_applications": false,
   "icons": [
-    {
-      "src": "/favicon.png",
-      "sizes": "64x64",
-      "type": "image/png",
-      "purpose": "any"
-    },
     {
       "src": "/videa-icon.svg",
       "sizes": "192x192",
@@ -29,6 +23,12 @@
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "/videa-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
