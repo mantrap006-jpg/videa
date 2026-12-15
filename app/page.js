@@ -8,6 +8,7 @@ import User from "@/models/User";
 import Video from "@/models/Video";
 import Series from "@/models/Series";
 import { connectDB } from "@/lib/mongodb";
+import ShareSiteButton from "./ShareSiteButton";
 import { ArrowRight, Clapperboard, Play, Search, ShieldCheck, Users, Film, Tv } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -41,9 +42,8 @@ export default async function HomePage() {
   let seriesCatalogues = [];
   try {
     await connectDB();
-    // Older submissions may not have every newer field. Treat anything not explicitly removed/rejected as visible; creator submissions are auto-published.
     [movies, seriesCatalogues] = await Promise.all([
-      Video.find({ active: { $ne: false },  $or: [{ status: "published" }, { status: { $exists: false } }], contentType: { $ne: "episode" } })
+      Video.find({ active: { $ne: false }, $or: [{ status: "published" }, { status: { $exists: false } }], contentType: { $ne: "episode" } })
         .select("title description youtubeId genre releaseYear language")
         .sort({ createdAt: -1 }).limit(8).lean(),
       Series.find({ active: { $ne: false }, status: { $in: ["ongoing", "completed"] } })
@@ -102,6 +102,6 @@ export default async function HomePage() {
       <div className="movies-grid">{movies.map(movie=><article className="movie-card" key={String(movie._id)}><Link href={"/watch/"+movie._id} className="movie-poster"><img src={"https://img.youtube.com/vi/"+movie.youtubeId+"/hqdefault.jpg"} alt={"Poster for "+movie.title} loading="lazy"/><span className="movie-play"><Play size={20} fill="currentColor"/></span><span className="movie-free">FREE</span></Link><div className="movie-card-info"><span>{movie.genre || "Rwandan film"}{movie.releaseYear ? " · "+movie.releaseYear : ""}</span><h2><Link href={"/watch/"+movie._id}>{movie.title}</Link></h2><p>{movie.description || "Watch this movie on Videa."}</p><small>{movie.language || "Kinyarwanda"}</small></div></article>)}</div>
     </section>}
     <section className="movies-home-creator"><div><span className="movies-eyebrow">FOR RWANDAN FILMMAKERS</span><h2>Have a movie to share?</h2><p>Join Videa as a creator and publish authorized YouTube movies for viewers to discover. Creator accounts are free.</p></div><Link href="/auth?mode=signup">Become a creator <ArrowRight size={16}/></Link></section>
-    <footer className="movies-home-footer">© 2026 Videa · Rwandan cinema for everyone <span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Contact</Link></span></footer>
+    <footer className="movies-home-footer">© 2026 Videa · Rwandan cinema for everyone <span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Contact</Link><ShareSiteButton /></span></footer>
   </main>;
 }
