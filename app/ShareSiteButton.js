@@ -32,7 +32,26 @@ export default function ShareSiteButton() {
   }
 
   return (
-    <button type="button" className="videa-footer-share" onClick={shareSite} aria-label="Share Videa website">
+    <button
+      type="button"
+      onClick={shareSite}
+      aria-label="Share Videa website"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 7,
+        padding: "8px 12px",
+        border: "1px solid rgba(177, 110, 255, .35)",
+        borderRadius: 999,
+        background: "rgba(126, 48, 210, .14)",
+        color: "#d9b7ff",
+        font: "inherit",
+        fontWeight: 700,
+        cursor: "pointer",
+        whiteSpace: "nowrap"
+      }}
+    >
       {copied ? <Check size={15} aria-hidden="true" /> : (typeof navigator !== "undefined" && navigator.share ? <Share2 size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />)}
       {copied ? "Link copied" : "Share Videa"}
     </button>
