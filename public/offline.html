@@ -1,1 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#635bff"><title>You're offline — Videa</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#fff;font:16px system-ui,sans-serif;text-align:center}.card{padding:32px;max-width:360px}h1{font-size:28px}p{color:#b8bfd5}button{border:0;border-radius:12px;padding:12px 18px;background:#635bff;color:#fff;font-weight:700;cursor:pointer}</style></head><body><main class="card"><h1>You're offline</h1><p>Videa needs an internet connection to load videos and your account. Reconnect and try again.</p><button onclick="location.reload()">Try again</button></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17052a">
+  <meta name="color-scheme" content="dark">
+  <title>You're offline — Videa</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#26004d 0%,#10051f 48%,#07040d 100%);color:#fff;font:16px system-ui,sans-serif;text-align:center}
+    .card{width:min(100%,380px);padding:36px 28px;border:1px solid #ffffff20;border-radius:24px;background:#ffffff0b;box-shadow:0 24px 80px #0008}
+    .mark{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 22px;border-radius:18px;background:linear-gradient(145deg,#f044ff,#5200d9);font-size:34px;font-weight:900}
+    h1{margin:0 0 12px;font-size:28px;letter-spacing:-.04em}
+    p{margin:0 0 24px;color:#c9bfd5;line-height:1.65}
+    button{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(100deg,#b72cff,#6b20dc);color:#fff;font-weight:700;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark" aria-hidden="true">V</div>
+    <h1>You're offline</h1>
+    <p>Videa needs an internet connection to stream movies and load your account. Reconnect, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>
