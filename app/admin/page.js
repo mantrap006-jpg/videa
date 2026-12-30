@@ -7,6 +7,7 @@ import { connectDB } from "@/lib/mongodb";
 import AdminMovies from "./AdminMovies";
 import AdminAnnouncements from "./AdminAnnouncements";
 import AdminAnalytics from "./AdminAnalytics";
+import AdminUsers from "./AdminUsers";
 import "./admin-movies.css";
 import "./admin-announcements.css";
 import { Users, Clapperboard, Eye, Clock3 } from "lucide-react";
@@ -41,6 +42,7 @@ export default async function AdminPage() {
       <article><Clock3 size={20}/><span><small>Pending review</small><strong>{pending.toLocaleString()}</strong></span></article>
     </section>
     <AdminAnalytics/>
+    <AdminUsers/>
     <AdminAnnouncements/>
     <AdminMovies/>
   </div>;
