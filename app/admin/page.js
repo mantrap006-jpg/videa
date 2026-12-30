@@ -8,6 +8,7 @@ import AdminMovies from "./AdminMovies";
 import AdminAnnouncements from "./AdminAnnouncements";
 import AdminAnalytics from "./AdminAnalytics";
 import AdminUsers from "./AdminUsers";
+import AdminTopVideos from "./AdminTopVideos";
 import "./admin-movies.css";
 import "./admin-announcements.css";
 import { Users, Clapperboard, Eye, Clock3 } from "lucide-react";
@@ -43,6 +44,7 @@ export default async function AdminPage() {
     </section>
     <AdminAnalytics/>
     <AdminUsers/>
+    <AdminTopVideos/>
     <AdminAnnouncements/>
     <AdminMovies/>
   </div>;
