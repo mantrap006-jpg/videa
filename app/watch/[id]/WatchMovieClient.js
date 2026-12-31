@@ -32,7 +32,11 @@ export default function WatchMovieClient() {
           return;
         }
         if (!response.ok) throw new Error(data.error || "Movie unavailable.");
-        if (!cancelled) setMovie(data.movie);
+        if (!cancelled) {
+          setMovie(data.movie);
+          // Count one authenticated view per account, per video, per UTC day.
+          fetch("/api/videos/" + encodeURIComponent(id) + "/view", { method: "POST", keepalive: true }).catch(() => {});
+        }
       } catch (e) { if (!cancelled) setError(e.message); }
       finally { if (!cancelled) setLoading(false); }
     }
