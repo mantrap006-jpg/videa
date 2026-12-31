@@ -50,7 +50,7 @@ export default function AdminTopVideos() {
           </tbody>
         </table>
       </div>
-      <p className="videa-top-videos-note">Ranked using the view counts currently stored for each published video.</p>
+      <p className="videa-top-videos-note">A view is counted once per signed-in account, per video, per day. Refreshing the watch page does not inflate the count. Rankings update when you refresh this table.</p>
     </section>
   );
 }
